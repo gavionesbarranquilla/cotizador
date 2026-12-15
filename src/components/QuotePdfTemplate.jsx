@@ -1234,14 +1234,49 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
         </div>
       </div>
 
-      {/* Bottom Executive Corporate Band */}
+      {/* Bottom Decorative Twisted Wire-Mesh Band (full width, 44px tall, corporate-tinted) */}
       <div
         style={{
-          height: '14px',
           width: '100%',
-          background: `linear-gradient(90deg, ${company.primaryColor} 0%, ${company.secondaryColor} 50%, ${company.primaryColor} 100%)`
+          height: '44px',
+          overflow: 'hidden',
+          background: `linear-gradient(180deg, #FFFFFF 0%, ${company.softBg} 100%)`
         }}
-      />
+      >
+        <svg
+          width="816"
+          height="44"
+          viewBox="0 0 816 44"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'block', width: '100%', height: '44px' }}
+        >
+          <g
+            fill="none"
+            stroke={company.accentTextOnLight}
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.82"
+          >
+            {Array.from({ length: 35 }).map((_, col) => {
+              const x = col * 24;
+              return (
+                <g key={col}>
+                  {/* Top row diamond + vertical double-twist knots */}
+                  <path d={`M ${x} 11 L ${x + 12} 2 L ${x + 24} 11 L ${x + 12} 20 Z`} />
+                  <ellipse cx={x + 12} cy="2" rx="1.6" ry="2.2" fill="#FFFFFF" />
+                  <ellipse cx={x} cy="11" rx="1.6" ry="2.6" fill="#FFFFFF" />
+                  {/* Second row diamond + vertical double-twist knots */}
+                  <path d={`M ${x} 33 L ${x + 12} 24 L ${x + 24} 33 L ${x + 12} 42 Z`} />
+                  <ellipse cx={x + 12} cy="22" rx="1.6" ry="2.6" fill="#FFFFFF" />
+                  <ellipse cx={x} cy="33" rx="1.6" ry="2.6" fill="#FFFFFF" />
+                  <ellipse cx={x + 12} cy="42" rx="1.6" ry="2.2" fill="#FFFFFF" />
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
     </div>
   );
 });
