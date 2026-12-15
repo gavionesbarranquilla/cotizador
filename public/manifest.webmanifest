@@ -1,0 +1,26 @@
+{
+  "name": "Cotizador Express — Gaviones y Mallas",
+  "short_name": "Cotizador",
+  "description": "Genera cotizaciones express en PDF profesional para Gaviones Barranquilla, Mallas Gaviones y Estructuras, y Mundial de Mallas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B2545",
+  "theme_color": "#0B2545",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
