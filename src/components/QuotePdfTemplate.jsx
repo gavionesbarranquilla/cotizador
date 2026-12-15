@@ -299,37 +299,48 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               )}
             </div>
 
-            {/* CENTER: COTIZACIÓN + Pill */}
-            <div style={{ flex: '1 1 auto', textAlign: 'center' }}>
-              <div
-                style={{
-                  fontSize: '31px',
-                  fontWeight: 900,
-                  letterSpacing: '0.05em',
-                  color: company.accentTextOnLight,
-                  lineHeight: 1.12,
-                  marginBottom: '8px',
-                  display: 'block'
-                }}
+            {/* CENTER: COTIZACIÓN + Pill rendered as pixel-exact SVG so html2canvas never shifts or overlaps text */}
+            <div style={{ flex: '1 1 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+              <svg
+                width="268"
+                height="82"
+                viewBox="0 0 268 82"
+                xmlns="http://www.w3.org/2000/svg"
+                style={{ display: 'block', overflow: 'visible' }}
               >
-                COTIZACIÓN
-              </div>
-              <div
-                style={{
-                  backgroundColor: company.primaryColor,
-                  color: company.textOnPrimary,
-                  fontSize: '13.5px',
-                  fontWeight: 800,
-                  letterSpacing: '0.04em',
-                  lineHeight: 1.25,
-                  padding: '5px 18px 7px 18px',
-                  borderRadius: '999px',
-                  display: 'inline-block',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                No. {quote.consecutive || '20261214-001'}
-              </div>
+                <text
+                  x="134"
+                  y="32"
+                  textAnchor="middle"
+                  fill={company.accentTextOnLight}
+                  fontFamily="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+                  fontSize="31"
+                  fontWeight="900"
+                  letterSpacing="1.8"
+                >
+                  COTIZACIÓN
+                </text>
+                <rect
+                  x="29"
+                  y="46"
+                  width="210"
+                  height="31"
+                  rx="15.5"
+                  fill={company.primaryColor}
+                />
+                <text
+                  x="134"
+                  y="66.5"
+                  textAnchor="middle"
+                  fill={company.textOnPrimary}
+                  fontFamily="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+                  fontSize="14"
+                  fontWeight="800"
+                  letterSpacing="0.8"
+                >
+                  No. {quote.consecutive || '20261214-001'}
+                </text>
+              </svg>
             </div>
 
             {/* RIGHT: Bold Company Name + WhatsApp */}
@@ -834,7 +845,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 fontSize: '18.5px',
                 fontWeight: 900,
                 letterSpacing: '0.01em',
-                padding: '8px 20px 9px 20px',
+                padding: '6px 22px 11px 22px',
                 borderRadius: '999px',
                 whiteSpace: 'nowrap',
                 lineHeight: 1.15
@@ -874,7 +885,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontSize: '10.5px',
                   fontWeight: 900,
                   letterSpacing: '0.05em',
-                  padding: '4px 14px 5px 14px',
+                  padding: '3px 14px 7px 14px',
                   borderRadius: '0 0 10px 10px'
                 }}
               >
