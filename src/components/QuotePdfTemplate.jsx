@@ -187,21 +187,6 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
   const items = quote.items || [];
   const compactMode = items.length >= 4;
 
-  // Dynamic hero/panoramic product image next to Condiciones Comerciales
-  const primaryItem = items[0] || null;
-  const primaryCat = primaryItem ? getCategoryById(primaryItem.categoryId) : null;
-  const heroPhotoSrc = primaryItem
-    ? primaryItem.customPhoto ||
-      resolveAsset(primaryCat?.assetKey) ||
-      buildDefaultProductIllustration(primaryItem.categoryId, company.primaryColor)
-    : resolveAsset('prod_gavion_galv') ||
-      buildDefaultProductIllustration('gavion_galv', company.primaryColor);
-  const heroLabel = primaryCat
-    ? primaryCat.calcType === 'custom'
-      ? primaryItem?.customTitle || company.shortName
-      : primaryCat.shortName
-    : company.shortName;
-
   const cond = quote.conditions || {};
   const conditionBullets = [
     { label: 'Forma de pago', value: cond.paymentTerms || '70% de anticipo y 30% de saldo contra entrega.' },
@@ -918,46 +903,114 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             </div>
           </div>
 
-          {/* Right: Large Panoramic Showcase Photo of the quoted product */}
+          {/* Right: 30-Year Prestige Laurel Badge dynamically styled in each brand's corporate colors */}
           <div
             style={{
               flex: '1 1 46%',
               borderRadius: '10px',
               overflow: 'hidden',
-              border: `1.5px solid ${company.borderColor}`,
-              boxShadow: '0 3px 10px rgba(15, 23, 42, 0.12)',
-              position: 'relative',
-              minHeight: '132px',
-              maxHeight: '155px',
-              backgroundColor: '#F8FAFC'
+              boxShadow: '0 3px 10px rgba(15, 23, 42, 0.14)',
+              display: 'flex',
+              alignItems: 'stretch'
             }}
           >
-            <img
-              src={heroPhotoSrc}
-              alt={heroLabel}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                display: 'block'
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '8px',
-                right: '8px',
-                backgroundColor: company.primaryColor,
-                color: company.textOnPrimary,
-                fontSize: '9.5px',
-                fontWeight: 800,
-                padding: '3px 10px 4px 10px',
-                borderRadius: '999px',
-                letterSpacing: '0.03em'
-              }}
+            <svg
+              viewBox="0 0 340 152"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ width: '100%', height: '100%', display: 'block' }}
+              preserveAspectRatio="none"
             >
-              {heroLabel}
-            </div>
+              <defs>
+                <linearGradient id={`badgeGrad_${company.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={company.primaryColor} />
+                  <stop offset="100%" stopColor={company.secondaryColor} />
+                </linearGradient>
+              </defs>
+
+              {/* Solid corporate gradient background */}
+              <rect x="0" y="0" width="340" height="152" rx="10" fill={`url(#badgeGrad_${company.id})`} />
+
+              {/* Crisp inner rounded border frame (matching reference card) */}
+              <rect
+                x="8"
+                y="8"
+                width="324"
+                height="136"
+                rx="11"
+                fill="none"
+                stroke={company.textOnPrimary}
+                strokeWidth="2.2"
+                strokeOpacity="0.9"
+              />
+
+              {/* Left Laurel Wreath */}
+              <g fill={company.textOnPrimary} opacity="0.96">
+                <path d="M126 84 C112 72, 108 50, 118 28" fill="none" stroke={company.textOnPrimary} strokeWidth="2.2" strokeLinecap="round" />
+                <ellipse cx="115" cy="34" rx="6.5" ry="3" transform="rotate(-38 115 34)" />
+                <ellipse cx="122" cy="39" rx="6" ry="2.8" transform="rotate(24 122 39)" />
+                <ellipse cx="109" cy="46" rx="6.8" ry="3" transform="rotate(-24 109 46)" />
+                <ellipse cx="118" cy="51" rx="6.2" ry="2.8" transform="rotate(32 118 51)" />
+                <ellipse cx="107" cy="59" rx="6.8" ry="3" transform="rotate(-12 107 59)" />
+                <ellipse cx="117" cy="64" rx="6.2" ry="2.8" transform="rotate(38 117 64)" />
+                <ellipse cx="110" cy="72" rx="6.8" ry="3" transform="rotate(8 110 72)" />
+                <ellipse cx="121" cy="76" rx="6.2" ry="2.8" transform="rotate(48 121 76)" />
+                <ellipse cx="117" cy="83" rx="6.5" ry="2.9" transform="rotate(24 117 83)" />
+              </g>
+
+              {/* Right Laurel Wreath (mirrored) */}
+              <g fill={company.textOnPrimary} opacity="0.96" transform="translate(340, 0) scale(-1, 1)">
+                <path d="M126 84 C112 72, 108 50, 118 28" fill="none" stroke={company.textOnPrimary} strokeWidth="2.2" strokeLinecap="round" />
+                <ellipse cx="115" cy="34" rx="6.5" ry="3" transform="rotate(-38 115 34)" />
+                <ellipse cx="122" cy="39" rx="6" ry="2.8" transform="rotate(24 122 39)" />
+                <ellipse cx="109" cy="46" rx="6.8" ry="3" transform="rotate(-24 109 46)" />
+                <ellipse cx="118" cy="51" rx="6.2" ry="2.8" transform="rotate(32 118 51)" />
+                <ellipse cx="107" cy="59" rx="6.8" ry="3" transform="rotate(-12 107 59)" />
+                <ellipse cx="117" cy="64" rx="6.2" ry="2.8" transform="rotate(38 117 64)" />
+                <ellipse cx="110" cy="72" rx="6.8" ry="3" transform="rotate(8 110 72)" />
+                <ellipse cx="121" cy="76" rx="6.2" ry="2.8" transform="rotate(48 121 76)" />
+                <ellipse cx="117" cy="83" rx="6.5" ry="2.9" transform="rotate(24 117 83)" />
+              </g>
+
+              {/* Bold Center "30" */}
+              <text
+                x="170"
+                y="74"
+                textAnchor="middle"
+                fill={company.textOnPrimary}
+                fontFamily="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+                fontSize="50"
+                fontWeight="900"
+                letterSpacing="-1"
+              >
+                30
+              </text>
+
+              {/* Two-line Caption */}
+              <text
+                x="170"
+                y="108"
+                textAnchor="middle"
+                fill={company.textOnPrimary}
+                fontFamily="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+                fontSize="14.5"
+                fontWeight="700"
+                letterSpacing="0.3"
+              >
+                30 años respaldando la
+              </text>
+              <text
+                x="170"
+                y="128"
+                textAnchor="middle"
+                fill={company.textOnPrimary}
+                fontFamily="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
+                fontSize="14.5"
+                fontWeight="700"
+                letterSpacing="0.3"
+              >
+                industria colombiana.
+              </text>
+            </svg>
           </div>
         </div>
 
