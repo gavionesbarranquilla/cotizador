@@ -13,21 +13,21 @@ import {
 } from '../utils/formatters';
 import { buildDefaultProductIllustration } from '../utils/imageHelpers';
 
-function CheckIcon({ color }) {
+function SolidCheckIcon({ bgColor, checkColor }) {
   return (
     <svg
-      width="11"
-      height="11"
+      width="13"
+      height="13"
       viewBox="0 0 16 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      style={{ flexShrink: 0, marginTop: '2px' }}
+      style={{ flexShrink: 0, marginTop: '1.5px' }}
     >
-      <circle cx="8" cy="8" r="7" fill={color} fillOpacity="0.14" />
+      <circle cx="8" cy="8" r="7.5" fill={bgColor} />
       <path
-        d="M4.5 8.2L6.9 10.6L11.6 5.6"
-        stroke={color}
-        strokeWidth="1.9"
+        d="M4.6 8.2L7 10.6L11.6 5.4"
+        stroke={checkColor}
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -35,98 +35,134 @@ function CheckIcon({ color }) {
   );
 }
 
-function ClientFieldIcon({ type, color }) {
+function SolidCircleIcon({ type, bgColor, iconColor, size = 30 }) {
+  const iconSize = Math.round(size * 0.56);
+  let pathContent = null;
+
   if (type === 'user') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-        <circle cx="12" cy="8" r="4" stroke={color} strokeWidth="2" />
+    pathContent = (
+      <>
+        <circle cx="12" cy="8" r="4" fill={iconColor} />
         <path
-          d="M4 20C4 16.6863 7.13401 14 12 14C16.866 14 20 16.6863 20 20"
-          stroke={color}
-          strokeWidth="2"
-          strokeLinecap="round"
+          d="M4.5 20C4.5 16.4 7.5 14 12 14C16.5 14 19.5 16.4 19.5 20"
+          fill={iconColor}
         />
-      </svg>
+      </>
     );
-  }
-  if (type === 'map') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+  } else if (type === 'map') {
+    pathContent = (
+      <>
         <path
           d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
-          stroke={color}
-          strokeWidth="2"
+          stroke={iconColor}
+          strokeWidth="2.2"
+          fill="none"
         />
-        <circle cx="12" cy="10" r="2.5" stroke={color} strokeWidth="2" />
+        <circle cx="12" cy="10" r="2.6" fill={iconColor} />
+      </>
+    );
+  } else if (type === 'calendar') {
+    pathContent = (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke={iconColor} strokeWidth="2.1" />
+        <path d="M8 3V7M16 3V7M3 10H21" stroke={iconColor} strokeWidth="2.1" strokeLinecap="round" />
+        <rect x="7" y="13" width="3" height="3" rx="0.5" fill={iconColor} />
+        <rect x="14" y="13" width="3" height="3" rx="0.5" fill={iconColor} />
+      </>
+    );
+  } else if (type === 'file') {
+    pathContent = (
+      <>
+        <path
+          d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z"
+          stroke={iconColor}
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        <path d="M14 2V8H20M8 13H16M8 17H13" stroke={iconColor} strokeWidth="2.1" strokeLinecap="round" />
+      </>
+    );
+  } else if (type === 'bank') {
+    pathContent = (
+      <>
+        <path d="M3 10H21L12 4L3 10Z" fill={iconColor} />
+        <path
+          d="M5.5 11V18M9.8 11V18M14.2 11V18M18.5 11V18M3 18.5H21M2 21H22"
+          stroke={iconColor}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+      </>
+    );
+  } else if (type === 'truck') {
+    pathContent = (
+      <>
+        <path d="M2 6H14V16H2V6Z" fill={iconColor} />
+        <path d="M14.5 9H18.5L22 12.5V16H14.5V9Z" fill={iconColor} />
+        <circle cx="6.5" cy="17.5" r="2.2" fill={bgColor} stroke={iconColor} strokeWidth="1.8" />
+        <circle cx="17.5" cy="17.5" r="2.2" fill={bgColor} stroke={iconColor} strokeWidth="1.8" />
+      </>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: '999px',
+        backgroundColor: bgColor,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0
+      }}
+    >
+      <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none">
+        {pathContent}
+      </svg>
+    </div>
+  );
+}
+
+function FooterIcon({ type, color }) {
+  if (type === 'pin') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+        <path
+          d="M12 21C15.5 17.4 19 14.2 19 10.2C19 6.2 15.9 3 12 3C8.1 3 5 6.2 5 10.2C5 14.2 8.5 17.4 12 21Z"
+          stroke={color}
+          strokeWidth="2.1"
+        />
+        <circle cx="12" cy="10" r="2.4" fill={color} />
       </svg>
     );
   }
-  if (type === 'calendar') {
+  if (type === 'phone') {
     return (
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke={color} strokeWidth="2" />
-        <path d="M8 3V7M16 3V7M3 10H21" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        <path
+          d="M22 16.92V19.92C22 20.97 21.15 21.82 20.1 21.82C10.56 21.24 2.76 13.44 2.18 3.9C2.18 2.85 3.03 2 4.08 2H7.08C8.01 2 8.8 2.67 8.95 3.59L9.45 6.67C9.57 7.42 9.21 8.17 8.56 8.56L6.86 9.57C8.26 12.37 10.63 14.74 13.43 16.14L14.44 14.44C14.83 13.79 15.58 13.43 16.33 13.55L19.41 14.05C20.33 14.2 21 14.99 21 15.92L22 16.92Z"
+          stroke={color}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (type === 'mail') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke={color} strokeWidth="2.1" />
+        <path d="M4 7L12 13L20 7" stroke={color} strokeWidth="2.1" strokeLinecap="round" />
       </svg>
     );
   }
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-      <path
-        d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M14 2V8H20M8 13H16M8 17H13" stroke={color} strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function BankIcon({ color }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path d="M3 10H21L12 4L3 10Z" stroke={color} strokeWidth="1.9" strokeLinejoin="round" />
-      <path
-        d="M5 10V18M9.5 10V18M14.5 10V18M19 10V18M3 18H21M2 21H22"
-        stroke={color}
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function TruckIcon({ color }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M2 6H14V16H2V6Z"
-        stroke={color}
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14 9H18.5L22 12.5V16H14V9Z"
-        stroke={color}
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-      />
-      <circle cx="6.5" cy="17.5" r="2.2" fill="#FFFFFF" stroke={color} strokeWidth="1.9" />
-      <circle cx="17.5" cy="17.5" r="2.2" fill="#FFFFFF" stroke={color} strokeWidth="1.9" />
-    </svg>
-  );
-}
-
-function PhoneFooterIcon({ color }) {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-      <path
-        d="M22 16.92V19.92C22 20.97 21.15 21.82 20.1 21.82C10.56 21.24 2.76 13.44 2.18 3.9C2.18 2.85 3.03 2 4.08 2H7.08C8.01 2 8.8 2.67 8.95 3.59L9.45 6.67C9.57 7.42 9.21 8.17 8.56 8.56L6.86 9.57C8.26 12.37 10.63 14.74 13.43 16.14L14.44 14.44C14.83 13.79 15.58 13.43 16.33 13.55L19.41 14.05C20.33 14.2 21 14.99 21 15.92L22 16.92Z"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <circle cx="12" cy="12" r="9" stroke={color} strokeWidth="2.1" />
+      <path d="M3 12H21M12 3C14.5 5.7 15.8 8.8 15.8 12C15.8 15.2 14.5 18.3 12 21C9.5 18.3 8.2 15.2 8.2 12C8.2 8.8 9.5 5.7 12 3Z" stroke={color} strokeWidth="1.9" />
     </svg>
   );
 }
@@ -151,6 +187,21 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
   const items = quote.items || [];
   const compactMode = items.length >= 4;
 
+  // Dynamic hero/panoramic product image next to Condiciones Comerciales
+  const primaryItem = items[0] || null;
+  const primaryCat = primaryItem ? getCategoryById(primaryItem.categoryId) : null;
+  const heroPhotoSrc = primaryItem
+    ? primaryItem.customPhoto ||
+      resolveAsset(primaryCat?.assetKey) ||
+      buildDefaultProductIllustration(primaryItem.categoryId, company.primaryColor)
+    : resolveAsset('prod_gavion_galv') ||
+      buildDefaultProductIllustration('gavion_galv', company.primaryColor);
+  const heroLabel = primaryCat
+    ? primaryCat.calcType === 'custom'
+      ? primaryItem?.customTitle || company.shortName
+      : primaryCat.shortName
+    : company.shortName;
+
   const cond = quote.conditions || {};
   const conditionBullets = [
     { label: 'Forma de pago', value: cond.paymentTerms || '70% de anticipo y 30% de saldo contra entrega.' },
@@ -160,11 +211,17 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
     { label: 'Garantía', value: cond.warranty || '1 año' }
   ];
 
-  const footerParts = [
-    { label: 'Tel / WhatsApp', value: formatPhoneDisplay(company.phone) },
-    extras.email?.trim() ? { label: 'Correo', value: extras.email.trim() } : null,
-    extras.address?.trim() ? { label: 'Dirección', value: extras.address.trim() } : null,
-    extras.website?.trim() ? { label: 'Web', value: extras.website.trim() } : null
+  const footerItems = [
+    {
+      icon: 'pin',
+      text: extras.address?.trim() || 'Barranquilla, Colombia'
+    },
+    {
+      icon: 'phone',
+      text: `Cel. ${formatPhoneDisplay(company.phone)}`
+    },
+    extras.email?.trim() ? { icon: 'mail', text: extras.email.trim() } : null,
+    extras.website?.trim() ? { icon: 'web', text: extras.website.trim() } : null
   ].filter(Boolean);
 
   return (
@@ -175,7 +232,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
         width: '816px',
         minHeight: '1056px',
         backgroundColor: '#FFFFFF',
-        color: '#1E293B',
+        color: '#0F172A',
         fontFamily: "'Inter', 'Segoe UI', Roboto, Arial, sans-serif",
         display: 'flex',
         flexDirection: 'column',
@@ -185,138 +242,73 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
         overflow: 'hidden'
       }}
     >
-      {/* Top Corporate Accent Strip */}
-      <div style={{ height: '8px', backgroundColor: company.primaryColor, width: '100%' }} />
-
-      {/* Main Content Wrapper */}
+      {/* Main Sheet Content */}
       <div
         style={{
           flex: 1,
-          padding: compactMode ? '18px 34px 14px 34px' : '24px 36px 18px 36px',
+          padding: compactMode ? '16px 26px 10px 26px' : '20px 28px 12px 28px',
           display: 'flex',
           flexDirection: 'column',
-          gap: compactMode ? '11px' : '15px',
+          gap: compactMode ? '9px' : '12px',
           boxSizing: 'border-box'
         }}
       >
-        {/* 1. HEADER: Logo left + Title & Consecutive Pill right */}
+        {/* 1. HEADER: Left Logo | Center COTIZACIÓN + Pill | Right Brand Name + WhatsApp */}
         <div>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '20px',
-              paddingBottom: '12px'
+              gap: '14px',
+              paddingBottom: '10px'
             }}
           >
-            {/* Brand Logo + Company Name Lockup */}
-            <div style={{ flex: '1 1 56%', display: 'flex', alignItems: 'center', gap: '15px' }}>
+            {/* LEFT: Large Brand Logo */}
+            <div style={{ flex: '0 0 200px', display: 'flex', alignItems: 'center' }}>
               {logoSrc ? (
-                <>
-                  <img
-                    src={logoSrc}
-                    alt={company.name}
-                    style={{
-                      height: '86px',
-                      maxWidth: '210px',
-                      width: 'auto',
-                      objectFit: 'contain',
-                      borderRadius: '10px',
-                      display: 'block',
-                      flexShrink: 0
-                    }}
-                  />
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '18px',
-                        fontWeight: 900,
-                        letterSpacing: '0.02em',
-                        color: company.accentTextOnLight,
-                        lineHeight: 1.15
-                      }}
-                    >
-                      {company.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '11.5px',
-                        fontWeight: 600,
-                        color: '#64748B',
-                        marginTop: '4px'
-                      }}
-                    >
-                      Tel / WhatsApp: {formatPhoneDisplay(company.phone)}
-                    </div>
-                  </div>
-                </>
+                <img
+                  src={logoSrc}
+                  alt={company.name}
+                  style={{
+                    height: '86px',
+                    maxWidth: '190px',
+                    width: 'auto',
+                    objectFit: 'contain',
+                    borderRadius: '10px',
+                    display: 'block'
+                  }}
+                />
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '10px',
-                      backgroundColor: company.primaryColor,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                      <path
-                        d="M3 7L8 3L13 7L18 3L21 7M3 13L8 9L13 13L18 9L21 13M3 19L8 15L13 19L18 15L21 19"
-                        stroke={company.textOnPrimary}
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '18px',
-                        fontWeight: 800,
-                        letterSpacing: '0.02em',
-                        color: company.accentTextOnLight,
-                        lineHeight: 1.15
-                      }}
-                    >
-                      {company.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: '#64748B',
-                        marginTop: '2px'
-                      }}
-                    >
-                      Tel / WhatsApp: {formatPhoneDisplay(company.phone)}
-                    </div>
-                  </div>
+                <div
+                  style={{
+                    width: '74px',
+                    height: '74px',
+                    borderRadius: '12px',
+                    backgroundColor: company.primaryColor,
+                    color: company.textOnPrimary,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                    fontWeight: 900
+                  }}
+                >
+                  {company.name.slice(0, 2)}
                 </div>
               )}
             </div>
 
-            {/* Right: COTIZACIÓN + Pill (explicit marginBottom for crisp html2canvas spacing) */}
-            <div
-              style={{
-                flex: '0 0 auto',
-                textAlign: 'right'
-              }}
-            >
+            {/* CENTER: COTIZACIÓN + Pill */}
+            <div style={{ flex: '1 1 auto', textAlign: 'center' }}>
               <div
                 style={{
-                  fontSize: '27px',
+                  fontSize: '31px',
                   fontWeight: 900,
-                  letterSpacing: '0.06em',
+                  letterSpacing: '0.05em',
                   color: company.accentTextOnLight,
-                  lineHeight: 1.15,
-                  marginBottom: '10px',
+                  lineHeight: 1.12,
+                  marginBottom: '8px',
                   display: 'block'
                 }}
               >
@@ -326,126 +318,191 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 style={{
                   backgroundColor: company.primaryColor,
                   color: company.textOnPrimary,
-                  fontSize: '12.5px',
+                  fontSize: '13.5px',
                   fontWeight: 800,
                   letterSpacing: '0.04em',
                   lineHeight: 1.25,
-                  padding: '6px 16px 7px 16px',
+                  padding: '5px 18px 7px 18px',
                   borderRadius: '999px',
                   display: 'inline-block',
                   whiteSpace: 'nowrap'
                 }}
               >
-                No. {quote.consecutive || '20261213-001'}
+                No. {quote.consecutive || '20261214-001'}
+              </div>
+            </div>
+
+            {/* RIGHT: Bold Company Name + WhatsApp */}
+            <div style={{ flex: '0 0 215px', textAlign: 'right' }}>
+              <div
+                style={{
+                  fontSize: '15.5px',
+                  fontWeight: 900,
+                  letterSpacing: '0.01em',
+                  color: company.accentTextOnLight,
+                  lineHeight: 1.18
+                }}
+              >
+                {company.name}
+              </div>
+              <div
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  color: '#334155',
+                  marginTop: '5px'
+                }}
+              >
+                WhatsApp: {formatPhoneDisplay(company.phone)}
               </div>
             </div>
           </div>
 
-          {/* Slogan Band */}
+          {/* Centered Slogan Strip with top/bottom divider lines */}
           <div
             style={{
+              borderTop: `1.5px solid ${company.borderColor}`,
+              borderBottom: `1.5px solid ${company.borderColor}`,
               backgroundColor: company.softBg,
-              borderLeft: `4px solid ${company.primaryColor}`,
-              borderTop: `1px solid ${company.borderColor}`,
-              borderRight: `1px solid ${company.borderColor}`,
-              borderBottom: `1px solid ${company.borderColor}`,
-              borderRadius: '6px',
-              padding: '6px 14px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
+              padding: '5px 12px',
+              textAlign: 'center',
+              fontSize: '11px',
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: company.accentTextOnLight
             }}
           >
-            <span
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: company.accentTextOnLight,
-                letterSpacing: '0.02em'
-              }}
-            >
-              {company.slogan}
-            </span>
-            <span
-              style={{
-                fontSize: '10.5px',
-                fontWeight: 700,
-                color: '#475569'
-              }}
-            >
-              {company.name}
-            </span>
+            {company.slogan}
           </div>
         </div>
 
-        {/* 2. CLIENT DATA BOX */}
+        {/* 2. CLIENT DATA CARD (Solid colored circle icons + vertical center divider) */}
         <div
           style={{
-            backgroundColor: '#F8FAFC',
-            border: `1px solid ${company.borderColor}`,
-            borderRadius: '8px',
-            padding: '11px 15px',
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            rowGap: '8px',
-            columnGap: '20px'
+            backgroundColor: '#FFFFFF',
+            border: `1.5px solid ${company.borderColor}`,
+            borderRadius: '10px',
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'stretch',
+            gap: '16px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-            <ClientFieldIcon type="user" color={company.accentTextOnLight} />
-            <div style={{ fontSize: '11.5px', lineHeight: 1.3 }}>
-              <span style={{ color: '#64748B', fontWeight: 600 }}>Cliente: </span>
-              <span style={{ color: '#0F172A', fontWeight: 700 }}>
-                {quote.clientName?.trim() || 'Por definir'}
-              </span>
+          {/* Left Column */}
+          <div
+            style={{
+              flex: '1 1 50%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              paddingRight: '14px',
+              borderRight: `2px solid ${company.primaryColor}`
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <SolidCircleIcon
+                type="user"
+                bgColor={company.primaryColor}
+                iconColor={company.textOnPrimary}
+                size={30}
+              />
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                  Cliente:
+                </div>
+                <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#0F172A', lineHeight: 1.2 }}>
+                  {quote.clientName?.trim() || 'Por definir'}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <SolidCircleIcon
+                type="map"
+                bgColor={company.primaryColor}
+                iconColor={company.textOnPrimary}
+                size={30}
+              />
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                  Ciudad / Destino:
+                </div>
+                <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#0F172A', lineHeight: 1.2 }}>
+                  {quote.clientCity?.trim() || 'Barranquilla'}
+                </div>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-            <ClientFieldIcon type="map" color={company.accentTextOnLight} />
-            <div style={{ fontSize: '11.5px', lineHeight: 1.3 }}>
-              <span style={{ color: '#64748B', fontWeight: 600 }}>Ciudad / Destino: </span>
-              <span style={{ color: '#0F172A', fontWeight: 700 }}>
-                {quote.clientCity?.trim() || 'Barranquilla'}
-              </span>
+          {/* Right Column */}
+          <div
+            style={{
+              flex: '1 1 50%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <SolidCircleIcon
+                type="calendar"
+                bgColor={company.primaryColor}
+                iconColor={company.textOnPrimary}
+                size={30}
+              />
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                  Fecha:
+                </div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                  {formatSpanishDate(quote.date)}
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-            <ClientFieldIcon type="calendar" color={company.accentTextOnLight} />
-            <div style={{ fontSize: '11.5px', lineHeight: 1.3 }}>
-              <span style={{ color: '#64748B', fontWeight: 600 }}>Fecha: </span>
-              <span style={{ color: '#0F172A', fontWeight: 700 }}>
-                {formatSpanishDate(quote.date)}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-            <ClientFieldIcon type="file" color={company.accentTextOnLight} />
-            <div style={{ fontSize: '11.5px', lineHeight: 1.3 }}>
-              <span style={{ color: '#64748B', fontWeight: 600 }}>Asunto: </span>
-              <span style={{ color: '#0F172A', fontWeight: 700 }}>
-                {quote.subject?.trim() || 'Suministro de mallas y gaviones'}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <SolidCircleIcon
+                type="file"
+                bgColor={company.primaryColor}
+                iconColor={company.textOnPrimary}
+                size={30}
+              />
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                  Asunto:
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                  {quote.subject?.trim() || 'Suministro de mallas y gaviones'}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 3. GREETING */}
-        <div style={{ fontSize: '11.5px', color: '#334155', lineHeight: 1.45 }}>
-          Estimado{' '}
-          <strong style={{ color: '#0F172A' }}>
-            {quote.clientName?.trim() || 'Cliente'}
-          </strong>
-          : Atendiendo su solicitud, nos permitimos presentar la siguiente cotización, de acuerdo
-          con las condiciones y especificaciones indicadas.
+        {/* 3. BOLD GREETING */}
+        <div>
+          <div
+            style={{
+              fontSize: '15.5px',
+              fontWeight: 900,
+              color: company.accentTextOnLight,
+              lineHeight: 1.25,
+              marginBottom: '2px'
+            }}
+          >
+            Estimado {quote.clientName?.trim() || 'Cliente'}:
+          </div>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1E3A5F', lineHeight: 1.35 }}>
+            Atendiendo su solicitud, nos permitimos presentar la siguiente cotización, de acuerdo
+            con las condiciones y especificaciones indicadas.
+          </div>
         </div>
 
-        {/* 4. ITEMS TABLE */}
+        {/* 4. ITEMS TABLE (Crisp grid borders, large product showcase photos, solid check circles) */}
         <div
           style={{
-            border: `1px solid ${company.borderColor}`,
+            border: `1.5px solid ${company.borderColor}`,
             borderRadius: '8px',
             overflow: 'hidden'
           }}
@@ -461,24 +518,24 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               <tr style={{ backgroundColor: company.primaryColor, color: company.textOnPrimary }}>
                 <th
                   style={{
-                    width: '34px',
+                    width: '36px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
+                    fontWeight: 900,
                     textAlign: 'center',
-                    letterSpacing: '0.03em'
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
                   ÍTEM
                 </th>
                 <th
                   style={{
-                    width: '164px',
+                    width: '158px',
                     padding: '8px 6px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
+                    fontWeight: 900,
                     textAlign: 'center',
-                    letterSpacing: '0.03em'
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
                   PRODUCTO
@@ -487,33 +544,33 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   style={{
                     padding: '8px 10px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
+                    fontWeight: 900,
                     textAlign: 'left',
-                    letterSpacing: '0.03em'
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
                   DESCRIPCIÓN
                 </th>
                 <th
                   style={{
-                    width: '50px',
+                    width: '54px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
+                    fontWeight: 900,
                     textAlign: 'center',
-                    letterSpacing: '0.03em'
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
                   UNIDAD
                 </th>
                 <th
                   style={{
-                    width: '50px',
+                    width: '58px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
+                    fontWeight: 900,
                     textAlign: 'center',
-                    letterSpacing: '0.03em'
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
                   CANT.
@@ -521,26 +578,25 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 <th
                   style={{
                     width: '92px',
-                    padding: '8px 8px',
+                    padding: '8px 6px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
-                    textAlign: 'right',
-                    letterSpacing: '0.03em'
+                    fontWeight: 900,
+                    textAlign: 'center',
+                    borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
-                  V. UNITARIO
+                  VALOR UNITARIO
                 </th>
                 <th
                   style={{
-                    width: '102px',
-                    padding: '8px 10px',
+                    width: '104px',
+                    padding: '8px 6px',
                     fontSize: '9.5px',
-                    fontWeight: 800,
-                    textAlign: 'right',
-                    letterSpacing: '0.03em'
+                    fontWeight: 900,
+                    textAlign: 'center'
                   }}
                 >
-                  V. TOTAL
+                  VALOR TOTAL
                 </th>
               </tr>
             </thead>
@@ -565,42 +621,41 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     key={item.id || idx}
                     style={{
                       backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
-                      borderTop: '1px solid #E2E8F0'
+                      borderTop: `1px solid ${company.borderColor}`
                     }}
                   >
                     <td
                       style={{
-                        padding: compactMode ? '7px 4px' : '10px 4px',
-                        fontSize: '11px',
-                        fontWeight: 700,
+                        padding: '8px 4px',
+                        fontSize: '15px',
+                        fontWeight: 900,
                         color: company.accentTextOnLight,
                         textAlign: 'center',
-                        verticalAlign: 'middle'
+                        verticalAlign: 'middle',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
-                      {String(idx + 1).padStart(2, '0')}
+                      {idx + 1}
                     </td>
 
                     <td
                       style={{
                         padding: compactMode ? '6px' : '8px',
                         textAlign: 'center',
-                        verticalAlign: 'middle'
+                        verticalAlign: 'middle',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       <div
                         style={{
-                          width: compactMode ? '136px' : '148px',
-                          height: compactMode ? '90px' : '104px',
+                          width: compactMode ? '132px' : '142px',
+                          height: compactMode ? '88px' : '102px',
                           margin: '0 auto',
                           borderRadius: '8px',
                           overflow: 'hidden',
                           border: `1.5px solid ${company.borderColor}`,
-                          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.1)',
-                          backgroundColor: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
+                          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.12)',
+                          backgroundColor: '#FFFFFF'
                         }}
                       >
                         <img
@@ -618,35 +673,40 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: compactMode ? '7px 8px' : '9px 10px',
-                        verticalAlign: 'middle'
+                        padding: compactMode ? '6px 8px' : '8px 10px',
+                        verticalAlign: 'middle',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       <div
                         style={{
-                          fontSize: '11.2px',
-                          fontWeight: 800,
+                          fontSize: '12px',
+                          fontWeight: 900,
                           color: '#0F172A',
-                          lineHeight: 1.25,
-                          marginBottom: '4px'
+                          lineHeight: 1.22,
+                          marginBottom: '5px'
                         }}
                       >
                         {title}
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                         {bullets.map((b, bIdx) => (
                           <div
                             key={bIdx}
                             style={{
                               display: 'flex',
                               alignItems: 'flex-start',
-                              gap: '5px',
-                              fontSize: '10px',
-                              color: '#334155',
-                              lineHeight: 1.3
+                              gap: '6px',
+                              fontSize: '10.3px',
+                              fontWeight: 600,
+                              color: '#1E293B',
+                              lineHeight: 1.28
                             }}
                           >
-                            <CheckIcon color={company.accentTextOnLight} />
+                            <SolidCheckIcon
+                              bgColor={company.primaryColor}
+                              checkColor={company.textOnPrimary}
+                            />
                             <span>{b}</span>
                           </div>
                         ))}
@@ -656,11 +716,12 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     <td
                       style={{
                         padding: '8px 4px',
-                        fontSize: '10.5px',
-                        fontWeight: 600,
-                        color: '#475569',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#0F172A',
                         textAlign: 'center',
-                        verticalAlign: 'middle'
+                        verticalAlign: 'middle',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       {unitDisplay}
@@ -669,11 +730,12 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     <td
                       style={{
                         padding: '8px 4px',
-                        fontSize: '11px',
-                        fontWeight: 700,
+                        fontSize: '12.5px',
+                        fontWeight: 800,
                         color: '#0F172A',
                         textAlign: 'center',
-                        verticalAlign: 'middle'
+                        verticalAlign: 'middle',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       {formatNumberCO(metrics.qty, 2)}
@@ -681,13 +743,14 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 8px',
-                        fontSize: '10.8px',
-                        fontWeight: 600,
-                        color: '#334155',
-                        textAlign: 'right',
+                        padding: '8px 6px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                        textAlign: 'center',
                         verticalAlign: 'middle',
-                        whiteSpace: 'nowrap'
+                        whiteSpace: 'nowrap',
+                        borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       {formatCOP(metrics.unitPrice)}
@@ -695,11 +758,11 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 10px',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        color: '#0F172A',
-                        textAlign: 'right',
+                        padding: '8px 6px',
+                        fontSize: '12.5px',
+                        fontWeight: 900,
+                        color: company.accentTextOnLight,
+                        textAlign: 'center',
                         verticalAlign: 'middle',
                         whiteSpace: 'nowrap'
                       }}
@@ -713,52 +776,129 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </table>
         </div>
 
-        {/* 5. TOTALS + COMMERCIAL CONDITIONS */}
+        {/* 5. FULL-WIDTH TOTAL COTIZADO BANNER (with transparent Subtotal + IVA 19% breakdown) */}
+        <div
+          style={{
+            backgroundColor: company.softBg,
+            border: `1.5px solid ${company.borderColor}`,
+            borderRadius: '10px',
+            padding: '6px 8px 6px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                Subtotal
+              </div>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>
+                {formatCOP(totals.subtotal)}
+              </div>
+            </div>
+            <div style={{ width: '1px', height: '24px', backgroundColor: company.borderColor }} />
+            <div>
+              <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                IVA (19%)
+              </div>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>
+                {formatCOP(totals.iva)}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ textAlign: 'right' }}>
+              <div
+                style={{
+                  fontSize: '14px',
+                  fontWeight: 900,
+                  color: '#0F172A',
+                  letterSpacing: '0.02em',
+                  lineHeight: 1.1
+                }}
+              >
+                TOTAL COTIZADO
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569' }}>
+                (IVA del 19% incluido)
+              </div>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: company.primaryColor,
+                color: company.textOnPrimary,
+                fontSize: '18.5px',
+                fontWeight: 900,
+                letterSpacing: '0.01em',
+                padding: '8px 20px 9px 20px',
+                borderRadius: '999px',
+                whiteSpace: 'nowrap',
+                lineHeight: 1.15
+              }}
+            >
+              {formatCOPFull(totals.total)}
+            </div>
+          </div>
+        </div>
+
+        {/* 6. TWO-COLUMN BLOCK: CONDICIONES COMERCIALES + PANORAMIC SHOWCASE PRODUCT PHOTO */}
         <div
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '16px'
+            alignItems: 'stretch',
+            gap: '14px'
           }}
         >
-          {/* Commercial Conditions Box */}
+          {/* Left: Condiciones Comerciales with pill header */}
           <div
             style={{
-              flex: '1 1 56%',
-              backgroundColor: '#F8FAFC',
-              border: `1px solid ${company.borderColor}`,
-              borderRadius: '8px',
-              padding: '10px 13px'
+              flex: '1 1 54%',
+              border: `1.5px solid ${company.borderColor}`,
+              borderRadius: '10px',
+              backgroundColor: '#FFFFFF',
+              padding: '0 14px 10px 14px',
+              display: 'flex',
+              flexDirection: 'column'
             }}
           >
-            <div
-              style={{
-                fontSize: '10.5px',
-                fontWeight: 800,
-                letterSpacing: '0.04em',
-                color: company.accentTextOnLight,
-                marginBottom: '6px',
-                borderBottom: `1px solid ${company.borderColor}`,
-                paddingBottom: '4px'
-              }}
-            >
-              CONDICIONES COMERCIALES
+            <div style={{ marginTop: '-1px', marginBottom: '8px' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  backgroundColor: company.primaryColor,
+                  color: company.textOnPrimary,
+                  fontSize: '10.5px',
+                  fontWeight: 900,
+                  letterSpacing: '0.05em',
+                  padding: '4px 14px 5px 14px',
+                  borderRadius: '0 0 10px 10px'
+                }}
+              >
+                CONDICIONES COMERCIALES
+              </span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4.5px' }}>
               {conditionBullets.map((c, i) => (
                 <div
                   key={i}
                   style={{
                     display: 'flex',
                     alignItems: 'flex-start',
-                    gap: '6px',
-                    fontSize: '10.3px',
+                    gap: '7px',
+                    fontSize: '10.8px',
                     lineHeight: 1.3,
-                    color: '#334155'
+                    color: '#1E293B'
                   }}
                 >
-                  <CheckIcon color={company.accentTextOnLight} />
+                  <SolidCheckIcon
+                    bgColor={company.primaryColor}
+                    checkColor={company.textOnPrimary}
+                  />
                   <div>
                     <strong style={{ color: '#0F172A' }}>{c.label}:</strong> {c.value}
                   </div>
@@ -767,164 +907,122 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             </div>
           </div>
 
-          {/* Totals Box (Right-aligned) */}
+          {/* Right: Large Panoramic Showcase Photo of the quoted product */}
           <div
             style={{
-              flex: '0 0 285px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px'
+              flex: '1 1 46%',
+              borderRadius: '10px',
+              overflow: 'hidden',
+              border: `1.5px solid ${company.borderColor}`,
+              boxShadow: '0 3px 10px rgba(15, 23, 42, 0.12)',
+              position: 'relative',
+              minHeight: '132px',
+              maxHeight: '155px',
+              backgroundColor: '#F8FAFC'
             }}
           >
-            <div
+            <img
+              src={heroPhotoSrc}
+              alt={heroLabel}
               style={{
-                border: '1px solid #E2E8F0',
-                borderRadius: '8px',
-                padding: '9px 14px',
-                backgroundColor: '#FFFFFF',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px'
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block'
               }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: '11.5px',
-                  color: '#475569'
-                }}
-              >
-                <span style={{ fontWeight: 600 }}>Subtotal</span>
-                <span style={{ fontWeight: 700, color: '#0F172A' }}>
-                  {formatCOP(totals.subtotal)}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: '11.5px',
-                  color: '#475569',
-                  borderTop: '1px dashed #E2E8F0',
-                  paddingTop: '6px'
-                }}
-              >
-                <span style={{ fontWeight: 600 }}>IVA (19%)</span>
-                <span style={{ fontWeight: 700, color: '#0F172A' }}>
-                  {formatCOP(totals.iva)}
-                </span>
-              </div>
-            </div>
-
-            {/* Highlighted Total Box */}
+            />
             <div
               style={{
+                position: 'absolute',
+                bottom: '8px',
+                right: '8px',
                 backgroundColor: company.primaryColor,
                 color: company.textOnPrimary,
-                borderRadius: '8px',
-                padding: '10px 14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '2px'
+                fontSize: '9.5px',
+                fontWeight: 800,
+                padding: '3px 10px 4px 10px',
+                borderRadius: '999px',
+                letterSpacing: '0.03em'
               }}
             >
-              <div
-                style={{
-                  fontSize: '9.5px',
-                  fontWeight: 800,
-                  letterSpacing: '0.06em',
-                  opacity: 0.9
-                }}
-              >
-                TOTAL COTIZADO
-              </div>
-              <div
-                style={{
-                  fontSize: '18px',
-                  fontWeight: 900,
-                  letterSpacing: '0.01em',
-                  textAlign: 'right'
-                }}
-              >
-                {formatCOPFull(totals.total)}
-              </div>
+              {heroLabel}
             </div>
           </div>
         </div>
 
-        {/* 6. BOTTOM 3-CARD ROW */}
+        {/* 7. BOTTOM 3 HORIZONTAL CARDS (Bancolombia clean | Signature | Trust Truck) */}
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1.15fr 1fr',
-            gap: '12px',
+            gap: '10px',
             marginTop: 'auto',
-            paddingTop: '4px'
+            paddingTop: '2px'
           }}
         >
-          {/* Card 1: Datos Bancarios */}
+          {/* Card 1: Bancolombia (clean account only, no company name or NIT) */}
           <div
             style={{
-              border: `1px solid ${company.borderColor}`,
-              borderRadius: '8px',
-              padding: '11px 12px',
-              backgroundColor: '#FAFBFD',
+              border: `1.5px solid ${company.borderColor}`,
+              borderRadius: '10px',
+              padding: '10px 12px',
+              backgroundColor: '#FFFFFF',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: '5px'
+              gap: '10px'
             }}
           >
-            <div
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '999px',
-                backgroundColor: company.softBg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <BankIcon color={company.accentTextOnLight} />
-            </div>
-            <div
-              style={{
-                fontSize: '9.5px',
-                fontWeight: 800,
-                letterSpacing: '0.05em',
-                color: company.accentTextOnLight
-              }}
-            >
-              DATOS BANCARIOS
-            </div>
-            <div style={{ fontSize: '10.3px', color: '#334155', lineHeight: 1.3 }}>
-              {company.bankAccountType}
-            </div>
-            <div
-              style={{
-                fontSize: '12.5px',
-                fontWeight: 800,
-                color: '#0F172A',
-                letterSpacing: '0.03em'
-              }}
-            >
-              {company.bankAccountNumber}
+            <SolidCircleIcon
+              type="bank"
+              bgColor={company.primaryColor}
+              iconColor={company.textOnPrimary}
+              size={42}
+            />
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: '8.5px',
+                  fontWeight: 900,
+                  color: '#0F172A',
+                  lineHeight: 1.2,
+                  marginBottom: '2px'
+                }}
+              >
+                PARA PAGOS, FAVOR CONSIGNAR EN:
+              </div>
+              <div
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 900,
+                  color: company.accentTextOnLight,
+                  lineHeight: 1.2
+                }}
+              >
+                BANCOLOMBIA
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#334155', lineHeight: 1.25 }}>
+                Cuenta de Ahorros
+              </div>
+              <div
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 900,
+                  color: '#0F172A',
+                  letterSpacing: '0.03em',
+                  marginTop: '1px'
+                }}
+              >
+                {company.bankAccountNumber}
+              </div>
             </div>
           </div>
 
           {/* Card 2: Cordialmente / Firma */}
           <div
             style={{
-              border: `1px solid ${company.borderColor}`,
-              borderRadius: '8px',
-              padding: '10px 14px',
+              border: `1.5px solid ${company.borderColor}`,
+              borderRadius: '10px',
+              padding: '8px 12px',
               backgroundColor: '#FFFFFF',
               display: 'flex',
               flexDirection: 'column',
@@ -936,22 +1034,22 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             <div
               style={{
                 fontSize: '9.5px',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                color: company.accentTextOnLight
+                fontWeight: 900,
+                letterSpacing: '0.05em',
+                color: '#334155',
+                alignSelf: 'flex-start'
               }}
             >
-              CORDIALMENTE
+              CORDIALMENTE,
             </div>
 
             <div
               style={{
-                height: '66px',
+                height: '58px',
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                margin: '4px 0'
+                justifyContent: 'center'
               }}
             >
               {sigSrc ? (
@@ -959,8 +1057,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   src={sigSrc}
                   alt={`Firma ${advisor.name}`}
                   style={{
-                    maxHeight: '64px',
-                    maxWidth: '200px',
+                    maxHeight: '56px',
+                    maxWidth: '195px',
                     objectFit: 'contain',
                     display: 'block'
                   }}
@@ -979,94 +1077,107 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               )}
             </div>
 
-            <div
-              style={{
-                width: '85%',
-                borderTop: `1.5px solid ${company.borderColor}`,
-                paddingTop: '5px'
-              }}
-            >
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#0F172A' }}>
+            <div style={{ width: '100%' }}>
+              <div
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 900,
+                  color: '#0F172A',
+                  textTransform: 'uppercase',
+                  lineHeight: 1.2
+                }}
+              >
                 {advisor.name}
               </div>
-              <div style={{ fontSize: '9.8px', color: '#64748B', fontWeight: 600 }}>
-                {advisor.role} · Tel: {formatPhoneDisplay(company.phone)}
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 900,
+                  color: company.accentTextOnLight,
+                  marginTop: '1px'
+                }}
+              >
+                Cel. {formatPhoneDisplay(company.phone)}
               </div>
             </div>
           </div>
 
-          {/* Card 3: Truck / Trust Seal */}
+          {/* Card 3: Trust Seal with Solid Circle Truck */}
           <div
             style={{
-              border: `1px solid ${company.borderColor}`,
-              borderRadius: '8px',
-              padding: '11px 12px',
-              backgroundColor: '#FAFBFD',
+              border: `1.5px solid ${company.borderColor}`,
+              borderRadius: '10px',
+              padding: '10px 12px',
+              backgroundColor: '#FFFFFF',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: '6px'
+              gap: '10px'
             }}
           >
+            <SolidCircleIcon
+              type="truck"
+              bgColor={company.primaryColor}
+              iconColor={company.textOnPrimary}
+              size={42}
+            />
             <div
               style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '999px',
-                backgroundColor: company.softBg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <TruckIcon color={company.accentTextOnLight} />
-            </div>
-            <div
-              style={{
-                fontSize: '10.3px',
-                fontWeight: 700,
-                color: '#1E293B',
-                lineHeight: 1.35
+                fontSize: '10.8px',
+                fontWeight: 800,
+                color: '#0F172A',
+                lineHeight: 1.32
               }}
             >
               Suministro confiable, calidad garantizada y compromiso con el cliente.
             </div>
           </div>
         </div>
+
+        {/* 8. ROUNDED CORPORATE FOOTER BAR (matching reference style) */}
+        <div
+          style={{
+            backgroundColor: company.primaryColor,
+            color: company.textOnPrimary,
+            borderRadius: '10px',
+            padding: '9px 18px',
+            display: 'flex',
+            justifyContent: 'space-around',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+            fontSize: '11px',
+            fontWeight: 700
+          }}
+        >
+          {footerItems.map((item, idx) => (
+            <React.Fragment key={idx}>
+              {idx > 0 && (
+                <div
+                  style={{
+                    width: '1px',
+                    height: '16px',
+                    backgroundColor: company.textOnPrimary,
+                    opacity: 0.35
+                  }}
+                />
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <FooterIcon type={item.icon} color={company.textOnPrimary} />
+                <span>{item.text}</span>
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
-      {/* 7. SOLID CORPORATE FOOTER */}
+      {/* Bottom Executive Corporate Band */}
       <div
         style={{
-          backgroundColor: company.primaryColor,
-          color: company.textOnPrimary,
-          padding: '11px 32px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: '16px',
-          fontSize: '10.5px',
-          fontWeight: 700
+          height: '14px',
+          width: '100%',
+          background: `linear-gradient(90deg, ${company.primaryColor} 0%, ${company.secondaryColor} 50%, ${company.primaryColor} 100%)`
         }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <PhoneFooterIcon color={company.textOnPrimary} />
-          <span>
-            {footerParts[0].label}: {footerParts[0].value}
-          </span>
-        </div>
-        {footerParts.slice(1).map((part, idx) => (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ opacity: 0.6 }}>|</span>
-            <span>
-              {part.label}: {part.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      />
     </div>
   );
 });
