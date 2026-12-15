@@ -211,19 +211,18 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             }}
           >
             {/* Brand Logo + Company Name Lockup */}
-            <div style={{ flex: '1 1 58%', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ flex: '1 1 56%', display: 'flex', alignItems: 'center', gap: '15px' }}>
               {logoSrc ? (
                 <>
                   <img
                     src={logoSrc}
                     alt={company.name}
                     style={{
-                      maxHeight: '72px',
-                      maxWidth: '180px',
+                      height: '86px',
+                      maxWidth: '210px',
                       width: 'auto',
-                      height: 'auto',
                       objectFit: 'contain',
-                      borderRadius: '8px',
+                      borderRadius: '10px',
                       display: 'block',
                       flexShrink: 0
                     }}
@@ -231,7 +230,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   <div>
                     <div
                       style={{
-                        fontSize: '17px',
+                        fontSize: '18px',
                         fontWeight: 900,
                         letterSpacing: '0.02em',
                         color: company.accentTextOnLight,
@@ -242,10 +241,10 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     </div>
                     <div
                       style={{
-                        fontSize: '11px',
+                        fontSize: '11.5px',
                         fontWeight: 600,
                         color: '#64748B',
-                        marginTop: '3px'
+                        marginTop: '4px'
                       }}
                     >
                       Tel / WhatsApp: {formatPhoneDisplay(company.phone)}
@@ -303,23 +302,22 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               )}
             </div>
 
-            {/* Right: COTIZACIÓN + Pill */}
+            {/* Right: COTIZACIÓN + Pill (explicit marginBottom for crisp html2canvas spacing) */}
             <div
               style={{
                 flex: '0 0 auto',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: '6px'
+                textAlign: 'right'
               }}
             >
               <div
                 style={{
-                  fontSize: '28px',
+                  fontSize: '27px',
                   fontWeight: 900,
                   letterSpacing: '0.06em',
                   color: company.accentTextOnLight,
-                  lineHeight: 1
+                  lineHeight: 1.15,
+                  marginBottom: '10px',
+                  display: 'block'
                 }}
               >
                 COTIZACIÓN
@@ -331,9 +329,11 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontSize: '12.5px',
                   fontWeight: 800,
                   letterSpacing: '0.04em',
-                  padding: '5px 14px',
+                  lineHeight: 1.25,
+                  padding: '6px 16px 7px 16px',
                   borderRadius: '999px',
-                  display: 'inline-block'
+                  display: 'inline-block',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 No. {quote.consecutive || '20261213-001'}
@@ -461,7 +461,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               <tr style={{ backgroundColor: company.primaryColor, color: company.textOnPrimary }}>
                 <th
                   style={{
-                    width: '36px',
+                    width: '34px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -473,7 +473,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '92px',
+                    width: '164px',
                     padding: '8px 6px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -496,7 +496,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '58px',
+                    width: '50px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -508,7 +508,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '58px',
+                    width: '50px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -520,7 +520,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '98px',
+                    width: '92px',
                     padding: '8px 8px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -532,7 +532,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '108px',
+                    width: '102px',
                     padding: '8px 10px',
                     fontSize: '9.5px',
                     fontWeight: 800,
@@ -590,12 +590,13 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     >
                       <div
                         style={{
-                          width: '78px',
-                          height: compactMode ? '52px' : '58px',
+                          width: compactMode ? '136px' : '148px',
+                          height: compactMode ? '90px' : '104px',
                           margin: '0 auto',
-                          borderRadius: '6px',
+                          borderRadius: '8px',
                           overflow: 'hidden',
-                          border: '1px solid #E2E8F0',
+                          border: `1.5px solid ${company.borderColor}`,
+                          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.1)',
                           backgroundColor: '#FFFFFF',
                           display: 'flex',
                           alignItems: 'center',
@@ -945,7 +946,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
             <div
               style={{
-                height: '52px',
+                height: '66px',
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
@@ -958,8 +959,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   src={sigSrc}
                   alt={`Firma ${advisor.name}`}
                   style={{
-                    maxHeight: '50px',
-                    maxWidth: '175px',
+                    maxHeight: '64px',
+                    maxWidth: '200px',
                     objectFit: 'contain',
                     display: 'block'
                   }}
