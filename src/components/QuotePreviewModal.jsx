@@ -32,6 +32,7 @@ export default function QuotePreviewModal({
   assetsMap = {},
   publicAssetsMap = {},
   companyExtras = {},
+  onQuoteShared,
   onClose
 }) {
   const hiddenCaptureRef = useRef(null);
@@ -106,7 +107,7 @@ export default function QuotePreviewModal({
 
   const company = getCompanyById(quote.companyId);
   const advisor = getAdvisorById(quote.advisorId);
-  const totals = computeQuoteTotals(quote.items || []);
+  const totals = computeQuoteTotals(quote.items || [], quote.discountPercent || 0);
   const fileName = buildPdfFileName(quote.consecutive, quote.clientName);
   const isInsecureHttp = typeof window !== 'undefined' && !window.isSecureContext;
   const nativeFileShareSupported = canSharePdfFiles(preparedPdf?.file);
@@ -140,6 +141,7 @@ export default function QuotePreviewModal({
           totals
         });
         if (result.shared) {
+          onQuoteShared?.(quote.id);
           showToast(
             'Archivo PDF enviado. (El texto de saludo quedó copiado por si deseas pegarlo).'
           );
@@ -166,6 +168,7 @@ export default function QuotePreviewModal({
         totals
       });
       if (result.shared) {
+        onQuoteShared?.(quote.id);
         showToast('Archivo PDF compartido correctamente.');
       } else {
         showToast(`Descargamos ${result.fileName} para que lo adjuntes en WhatsApp.`);
@@ -203,6 +206,7 @@ export default function QuotePreviewModal({
       totals,
       shareUrl: url
     });
+    onQuoteShared?.(quote.id);
     showToast(
       `WhatsApp abierto con +57 ${digits} con el resumen y el enlace directo para ver/descargar el PDF.`
     );
@@ -224,6 +228,7 @@ export default function QuotePreviewModal({
           title: `Cotización ${quote.consecutive} - ${company.name}`,
           text
         });
+        onQuoteShared?.(quote.id);
         showToast('Enlace de cotización compartido.');
         return;
       }

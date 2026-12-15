@@ -45,7 +45,7 @@ function minifyQuotePayload(quote, companyExtras = {}) {
 
   const cond = quote.conditions || {};
   const payload = {
-    v: 1,
+    v: 2,
     co: quote.companyId,
     ad: quote.advisorId,
     no: quote.consecutive,
@@ -78,6 +78,11 @@ function minifyQuotePayload(quote, companyExtras = {}) {
     }
   };
 
+  if (quote.clientNit?.trim()) payload.nt = quote.clientNit.trim();
+  if (quote.clientPhone?.trim()) payload.ph = quote.clientPhone.trim();
+  if (Number(quote.discountPercent) > 0) payload.dp = Number(quote.discountPercent);
+  if (quote.observations?.trim()) payload.ob = quote.observations.trim();
+
   if (Object.keys(cleanExtra).length > 0) {
     payload.ex = cleanExtra;
   }
@@ -97,8 +102,12 @@ function expandQuotePayload(payload) {
     consecutive: payload.no || '',
     date: payload.dt || '',
     clientName: payload.cn || '',
+    clientNit: payload.nt || '',
     clientCity: payload.cc || '',
+    clientPhone: payload.ph || '',
     subject: payload.sb || '',
+    discountPercent: Number(payload.dp) || 0,
+    observations: payload.ob || '',
     items: payload.it.map((item, idx) => ({
       id: `shared_${idx}`,
       categoryId: item.c || 'custom',
@@ -154,7 +163,7 @@ export async function encodeQuoteToShareUrl(quote, companyExtras = {}) {
   const baseUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://appcotizacion.netlify.app/';
+      : 'https://gavionesbarranquilla.github.io/cotizador/';
   return `${baseUrl}?ver=${token}`;
 }
 

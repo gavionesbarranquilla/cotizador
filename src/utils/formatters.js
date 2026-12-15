@@ -1,9 +1,45 @@
 import { getCategoryById } from '../data/catalog.js';
 
+export const QUOTE_STATUSES = [
+  {
+    id: 'pending',
+    label: 'Pendiente',
+    bgClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    activeClass: 'bg-amber-500 text-white border-amber-500',
+    dotClass: 'bg-amber-500'
+  },
+  {
+    id: 'sent',
+    label: 'Enviada',
+    bgClass: 'bg-blue-50 text-blue-900 border-blue-300',
+    activeClass: 'bg-blue-600 text-white border-blue-600',
+    dotClass: 'bg-blue-600'
+  },
+  {
+    id: 'approved',
+    label: 'Aprobada',
+    bgClass: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+    activeClass: 'bg-emerald-600 text-white border-emerald-600',
+    dotClass: 'bg-emerald-600'
+  },
+  {
+    id: 'lost',
+    label: 'Perdida',
+    bgClass: 'bg-slate-100 text-slate-700 border-slate-300',
+    activeClass: 'bg-slate-700 text-white border-slate-700',
+    dotClass: 'bg-slate-500'
+  }
+];
+
+export function getStatusMeta(statusId) {
+  return QUOTE_STATUSES.find((s) => s.id === statusId) || QUOTE_STATUSES[0];
+}
+
 export function formatCOP(value) {
   const num = Math.round(Number(value) || 0);
-  const formatted = num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `$ ${formatted}`;
+  const abs = Math.abs(num);
+  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return num < 0 ? `-$ ${formatted}` : `$ ${formatted}`;
 }
 
 export function formatCOPFull(value) {
@@ -35,6 +71,10 @@ export function getTodayISO() {
   return `${y}-${m}-${d}`;
 }
 
+export function getCurrentYearMonth() {
+  return getTodayISO().slice(0, 7);
+}
+
 export function getDateStamp(isoDate) {
   const clean = (isoDate || getTodayISO()).replace(/\D/g, '');
   if (clean.length === 8) return clean;
@@ -62,6 +102,16 @@ export function formatSpanishDate(isoDate) {
   if (parts.length !== 3 || parts.some(Number.isNaN)) return str;
   const [year, month, day] = parts;
   return `${day} de ${SPANISH_MONTHS[month - 1] || ''} de ${year}`;
+}
+
+export function formatSpanishMonthYear(yearMonth) {
+  const parts = String(yearMonth || getCurrentYearMonth())
+    .split('-')
+    .map(Number);
+  if (parts.length < 2 || parts.some(Number.isNaN)) return yearMonth;
+  const [year, month] = parts;
+  const monthName = SPANISH_MONTHS[month - 1] || '';
+  return `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${year}`;
 }
 
 export function normalizeDimension(dim) {
@@ -137,14 +187,28 @@ export function computeItemMetrics(item) {
   };
 }
 
-export function computeQuoteTotals(items = []) {
-  const subtotal = items.reduce((acc, item) => {
+export function computeQuoteTotals(items = [], rawDiscountPercent = 0) {
+  const grossSubtotal = items.reduce((acc, item) => {
     const { lineTotal } = computeItemMetrics(item);
     return acc + lineTotal;
   }, 0);
+
+  const parsedPct = Number(rawDiscountPercent) || 0;
+  const discountPercent = Math.min(100, Math.max(0, parsedPct));
+  const discountAmount =
+    discountPercent > 0 ? Math.round(grossSubtotal * (discountPercent / 100)) : 0;
+  const subtotal = Math.max(0, grossSubtotal - discountAmount);
   const iva = Math.round(subtotal * 0.19);
   const total = subtotal + iva;
-  return { subtotal, iva, total };
+
+  return {
+    grossSubtotal,
+    discountPercent,
+    discountAmount,
+    subtotal,
+    iva,
+    total
+  };
 }
 
 export function buildItemTitle(item) {
@@ -208,13 +272,43 @@ export function buildItemBullets(item) {
   return bullets;
 }
 
+export function extractUniqueClients(quotes = []) {
+  const seen = new Map();
+  for (const q of quotes) {
+    const rawName = (q.clientName || '').trim();
+    if (!rawName) continue;
+    const key = rawName.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, {
+        clientName: rawName,
+        clientNit: (q.clientNit || '').trim(),
+        clientCity: (q.clientCity || 'Barranquilla').trim(),
+        clientPhone: (q.clientPhone || '').trim(),
+        lastQuoteDate: q.date || ''
+      });
+    } else {
+      // Fill missing NIT or Phone from older quotes if most recent left it blank
+      const existing = seen.get(key);
+      if (!existing.clientNit && q.clientNit?.trim()) {
+        existing.clientNit = q.clientNit.trim();
+      }
+      if (!existing.clientPhone && q.clientPhone?.trim()) {
+        existing.clientPhone = q.clientPhone.trim();
+      }
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export function sanitizeFilename(value) {
-  return String(value || 'Cliente')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 40) || 'Cliente';
+  return (
+    String(value || 'Cliente')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'Cliente'
+  );
 }
 
 export function buildPdfFileName(consecutive, clientName) {

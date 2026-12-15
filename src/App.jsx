@@ -3,6 +3,7 @@ import {
   DownloadCloud,
   FilePlus2,
   History,
+  RefreshCw,
   Settings2
 } from 'lucide-react';
 import {
@@ -10,35 +11,40 @@ import {
   ASSET_GROUPS,
   DEFAULT_CONDITIONS,
   getCompanyById
-} from './data/catalog';
+} from './data/catalog.js';
 import {
   deleteQuote,
   getAllAssetsMap,
   getAllQuotes,
   getCompanyExtras,
   getNextConsecutive,
-  saveQuote
-} from './db/database';
-import { getTodayISO } from './utils/formatters';
-import { probePublicAssetAsDataUrl } from './utils/imageHelpers';
-import { decodeQuoteFromShareParam } from './utils/shareLink';
-import ClientQuoteViewer from './components/ClientQuoteViewer';
-import HistoryView from './components/HistoryView';
-import QuoteBuilderView from './components/QuoteBuilderView';
-import QuotePreviewModal from './components/QuotePreviewModal';
-import SettingsResourcesView from './components/SettingsResourcesView';
+  saveQuote,
+  updateQuoteStatus
+} from './db/database.js';
+import { getTodayISO } from './utils/formatters.js';
+import { probePublicAssetAsDataUrl } from './utils/imageHelpers.js';
+import { decodeQuoteFromShareParam } from './utils/shareLink.js';
+import ClientQuoteViewer from './components/ClientQuoteViewer.jsx';
+import HistoryView from './components/HistoryView.jsx';
+import QuoteBuilderView from './components/QuoteBuilderView.jsx';
+import QuotePreviewModal from './components/QuotePreviewModal.jsx';
+import SettingsResourcesView from './components/SettingsResourcesView.jsx';
 
 function createEmptyQuote(consecutive) {
   return {
     id: null,
+    status: 'pending',
     companyId: 'gaviones_baq',
     advisorId: 'freddy',
     consecutive: consecutive || `${getTodayISO().replace(/-/g, '')}-001`,
     date: getTodayISO(),
     clientName: '',
+    clientNit: '',
     clientCity: 'Barranquilla',
     clientPhone: '',
     subject: 'Suministro de mallas y gaviones',
+    discountPercent: 0,
+    observations: '',
     items: [],
     conditions: { ...DEFAULT_CONDITIONS }
   };
@@ -53,7 +59,8 @@ export default function App() {
   const [companyExtras, setCompanyExtras] = useState({});
   const [previewQuote, setPreviewQuote] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [sharedClientView, setSharedClientView] = useState(null); // { quote, companyExtras }
+  const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
+  const [sharedClientView, setSharedClientView] = useState(null);
   const [checkingShareParam, setCheckingShareParam] = useState(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).has('ver');
@@ -76,6 +83,13 @@ export default function App() {
       .finally(() => setCheckingShareParam(false));
   }, []);
 
+  // Listen for Service Worker updates dispatched from main.jsx
+  useEffect(() => {
+    const onSwUpdated = () => setSwUpdateAvailable(true);
+    window.addEventListener('sw-update-available', onSwUpdated);
+    return () => window.removeEventListener('sw-update-available', onSwUpdated);
+  }, []);
+
   const loadAllData = useCallback(async () => {
     const [allQuotes, allAssets, extras, nextConsec] = await Promise.all([
       getAllQuotes(),
@@ -86,7 +100,9 @@ export default function App() {
     setQuotesHistory(allQuotes);
     setAssetsMap(allAssets);
     setCompanyExtras(extras);
-    setQuote((prev) => (prev.id || prev.items.length > 0 ? prev : { ...prev, consecutive: nextConsec }));
+    setQuote((prev) =>
+      prev.id || prev.items.length > 0 ? prev : { ...prev, consecutive: nextConsec }
+    );
   }, []);
 
   // Probe optional static files in public/assets/...
@@ -159,8 +175,25 @@ export default function App() {
     setPreviewQuote(saved);
   };
 
+  const handleUpdateQuoteStatus = async (quoteId, nextStatus) => {
+    if (!quoteId) return;
+    await updateQuoteStatus(quoteId, nextStatus);
+    const updated = await getAllQuotes();
+    setQuotesHistory(updated);
+    setQuote((prev) => (prev.id === quoteId ? { ...prev, status: nextStatus } : prev));
+    setPreviewQuote((prev) => (prev?.id === quoteId ? { ...prev, status: nextStatus } : prev));
+  };
+
+  const handleAutoMarkQuoteSent = async (quoteId) => {
+    if (!quoteId) return;
+    const found = quotesHistory.find((q) => q.id === quoteId);
+    if (!found || (found.status && found.status !== 'pending')) return;
+    await handleUpdateQuoteStatus(quoteId, 'sent');
+  };
+
   const handleEditFromHistory = (q) => {
     setQuote({
+      ...createEmptyQuote(q.consecutive),
       ...q,
       conditions: { ...DEFAULT_CONDITIONS, ...(q.conditions || {}) }
     });
@@ -175,8 +208,10 @@ export default function App() {
       id: `item_${Date.now()}_${idx}`
     }));
     setQuote({
+      ...createEmptyQuote(nextConsec),
       ...q,
       id: null,
+      status: 'pending',
       date: today,
       consecutive: nextConsec,
       items: clonedItems,
@@ -207,7 +242,7 @@ export default function App() {
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <div className="w-8 h-8 border-4 border-slate-300 border-t-slate-800 rounded-full animate-spin mx-auto" />
-          <div className="text-xs font-bold text-slate-600">Cargando cotización oficial...</div>
+          <div className="text-xs font-bold text-slate-700">Cargando cotización oficial...</div>
         </div>
       </div>
     );
@@ -224,7 +259,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col">
+    <div className="min-h-screen bg-[#EEF2F6] flex flex-col">
       {/* Sticky Top Header */}
       <header
         className="sticky top-0 z-30 shadow-sm transition-colors duration-200 safe-top"
@@ -235,19 +270,29 @@ export default function App() {
       >
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest opacity-80">
+            <div className="text-[10px] font-extrabold uppercase tracking-widest opacity-85">
               Cotizador Express PDF
             </div>
             <h1 className="text-sm font-black truncate leading-tight">
               {activeTab === 'builder'
                 ? activeCompany.name
                 : activeTab === 'history'
-                  ? 'Historial de Cotizaciones'
+                  ? 'Control Comercial e Historial'
                   : 'Configuración y Recursos'}
             </h1>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
+            {swUpdateAvailable && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-white text-[11px] font-black flex items-center gap-1 shadow active:scale-95"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Actualizar
+              </button>
+            )}
             {installPrompt && (
               <button
                 type="button"
@@ -277,6 +322,7 @@ export default function App() {
           <QuoteBuilderView
             quote={quote}
             setQuote={setQuote}
+            quotesHistory={quotesHistory}
             assetsMap={assetsMap}
             publicAssetsMap={publicAssetsMap}
             missingAssetsCount={missingAssetsCount}
@@ -294,6 +340,7 @@ export default function App() {
             onEditQuote={handleEditFromHistory}
             onDuplicateQuote={handleDuplicateFromHistory}
             onDeleteQuote={handleDeleteFromHistory}
+            onChangeStatus={handleUpdateQuoteStatus}
           />
         )}
 
@@ -310,45 +357,48 @@ export default function App() {
       </main>
 
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-300 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] safe-bottom"
+        aria-label="Navegación principal"
+      >
         <div className="max-w-lg mx-auto grid grid-cols-3">
           <button
             type="button"
             onClick={() => setActiveTab('builder')}
-            className="py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors"
+            className="min-h-[54px] py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors"
             style={{
-              color: activeTab === 'builder' ? activeCompany.accentTextOnLight : '#64748B'
+              color: activeTab === 'builder' ? activeCompany.accentTextOnLight : '#475569'
             }}
           >
             <FilePlus2 className="w-5 h-5" />
-            <span className="text-[11px] font-extrabold">Nueva</span>
+            <span className="text-[11px] font-black">Nueva</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className="py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors relative"
+            className="min-h-[54px] py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors relative"
             style={{
-              color: activeTab === 'history' ? activeCompany.accentTextOnLight : '#64748B'
+              color: activeTab === 'history' ? activeCompany.accentTextOnLight : '#475569'
             }}
           >
             <div className="relative">
               <History className="w-5 h-5" />
               {quotesHistory.length > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-slate-800 text-white text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-3 min-w-[17px] h-4 px-1 rounded-full bg-slate-900 text-white text-[9px] font-black flex items-center justify-center tabular-nums">
                   {quotesHistory.length}
                 </span>
               )}
             </div>
-            <span className="text-[11px] font-extrabold">Historial</span>
+            <span className="text-[11px] font-black">Historial</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className="py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors relative"
+            className="min-h-[54px] py-2.5 flex flex-col items-center justify-center gap-0.5 transition-colors relative"
             style={{
-              color: activeTab === 'settings' ? activeCompany.accentTextOnLight : '#64748B'
+              color: activeTab === 'settings' ? activeCompany.accentTextOnLight : '#475569'
             }}
           >
             <div className="relative">
@@ -357,7 +407,7 @@ export default function App() {
                 <span className="absolute -top-1 -right-2 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white" />
               )}
             </div>
-            <span className="text-[11px] font-extrabold">Recursos</span>
+            <span className="text-[11px] font-black">Recursos</span>
           </button>
         </div>
       </nav>
@@ -369,6 +419,7 @@ export default function App() {
           assetsMap={assetsMap}
           publicAssetsMap={publicAssetsMap}
           companyExtras={companyExtras}
+          onQuoteShared={handleAutoMarkQuoteSent}
           onClose={() => setPreviewQuote(null)}
         />
       )}

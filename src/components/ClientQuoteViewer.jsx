@@ -32,7 +32,7 @@ export default function ClientQuoteViewer({
 
   const company = getCompanyById(quote.companyId);
   const advisor = getAdvisorById(quote.advisorId);
-  const totals = computeQuoteTotals(quote.items || []);
+  const totals = computeQuoteTotals(quote.items || [], quote.discountPercent || 0);
   const fileName = buildPdfFileName(quote.consecutive, quote.clientName);
 
   useEffect(() => {

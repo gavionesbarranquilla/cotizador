@@ -4,12 +4,20 @@ import {
   buildPriceMemoryLabel,
   computeQuoteTotals,
   getDateStamp
-} from '../utils/formatters';
+} from '../utils/formatters.js';
 
 export const db = new Dexie('CotizadorExpressDB');
 
+// Keep v1 untouched and add v2 indexing `status` seamlessly with zero data loss
 db.version(1).stores({
   quotes: '++id, consecutive, date, companyId, clientName, createdAt, updatedAt',
+  assets: 'key, category, updatedAt',
+  priceMemory: 'key, categoryId, updatedAt',
+  settings: 'key'
+});
+
+db.version(2).stores({
+  quotes: '++id, consecutive, date, companyId, clientName, status, createdAt, updatedAt',
   assets: 'key, category, updatedAt',
   priceMemory: 'key, categoryId, updatedAt',
   settings: 'key'
@@ -61,10 +69,14 @@ export async function getRememberedPrice(item) {
 
 export async function saveQuote(quoteData) {
   const now = new Date().toISOString();
-  const totals = computeQuoteTotals(quoteData.items || []);
+  const totals = computeQuoteTotals(quoteData.items || [], quoteData.discountPercent || 0);
 
   const record = {
     ...quoteData,
+    status: quoteData.status || 'pending',
+    grossSubtotal: totals.grossSubtotal,
+    discountPercent: totals.discountPercent,
+    discountAmount: totals.discountAmount,
     subtotal: totals.subtotal,
     iva: totals.iva,
     total: totals.total,
@@ -83,6 +95,14 @@ export async function saveQuote(quoteData) {
 
   await savePriceMemoriesFromItems(record.items || []);
   return { ...record, id };
+}
+
+export async function updateQuoteStatus(id, status) {
+  if (!id) return;
+  await db.quotes.update(id, {
+    status,
+    updatedAt: new Date().toISOString()
+  });
 }
 
 export async function getAllQuotes() {
@@ -139,7 +159,7 @@ export async function exportFullBackup(includeAssets = true) {
   const assets = includeAssets ? await db.assets.toArray() : [];
   return {
     app: 'CotizadorExpressGaviones',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     quotes,
     priceMemory,

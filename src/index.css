@@ -11,8 +11,13 @@
 
   body {
     overscroll-behavior-y: contain;
-    background-color: #f4f6f9;
+    background-color: #eef2f6;
+    color: #0f172a;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .no-scrollbar::-webkit-scrollbar {

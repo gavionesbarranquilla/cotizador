@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { getAdvisorById, getCategoryById, getCompanyById } from '../data/catalog';
+import { getAdvisorById, getCategoryById, getCompanyById } from '../data/catalog.js';
 import {
   buildItemBullets,
   buildItemTitle,
@@ -10,14 +10,16 @@ import {
   formatNumberCO,
   formatPhoneDisplay,
   formatSpanishDate
-} from '../utils/formatters';
-import { buildDefaultProductIllustration } from '../utils/imageHelpers';
+} from '../utils/formatters.js';
+import { buildDefaultProductIllustration } from '../utils/imageHelpers.js';
 
-function SolidCheckIcon({ bgColor, checkColor }) {
+const TABULAR = { fontVariantNumeric: 'tabular-nums' };
+
+function SolidCheckIcon({ bgColor, checkColor, size = 13 }) {
   return (
     <svg
-      width="13"
-      height="13"
+      width={size}
+      height={size}
       viewBox="0 0 16 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -48,6 +50,21 @@ function SolidCircleIcon({ type, bgColor, iconColor, size = 30 }) {
           fill={iconColor}
         />
       </>
+    );
+  } else if (type === 'id') {
+    pathContent = (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke={iconColor} strokeWidth="2.1" />
+        <circle cx="8.5" cy="11" r="2" fill={iconColor} />
+        <path d="M13 10H18M13 14H17" stroke={iconColor} strokeWidth="2" strokeLinecap="round" />
+      </>
+    );
+  } else if (type === 'phone') {
+    pathContent = (
+      <path
+        d="M21 16.4V19.1C21 20.1 20.2 20.9 19.2 20.9C10.4 20.4 3.6 13.6 3.1 4.8C3.1 3.8 3.9 3 4.9 3H7.6C8.5 3 9.2 3.6 9.3 4.5L9.8 7.3C9.9 8 9.6 8.7 9 9.1L7.4 10C8.7 12.6 11.4 15.3 14 16.6L14.9 15C15.3 14.4 16 14.1 16.7 14.2L19.5 14.7C20.4 14.8 21 15.5 21 16.4Z"
+        fill={iconColor}
+      />
     );
   } else if (type === 'map') {
     pathContent = (
@@ -173,7 +190,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 ) {
   const company = getCompanyById(quote.companyId);
   const advisor = getAdvisorById(quote.advisorId);
-  const totals = computeQuoteTotals(quote.items || []);
+  const totals = computeQuoteTotals(quote.items || [], quote.discountPercent || 0);
   const extras = companyExtras[company.id] || {};
 
   const resolveAsset = (key) => {
@@ -185,7 +202,13 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
   const sigSrc = resolveAsset(advisor.signatureAssetKey);
 
   const items = quote.items || [];
+  // 3-tier dynamic Letter proportions: spacious (1 item), standard (2-3 items), compact (4+ items)
+  const isSingleItem = items.length <= 1;
   const compactMode = items.length >= 4;
+
+  const clientNit = quote.clientNit?.trim() || '';
+  const clientPhone = quote.clientPhone?.trim() || '';
+  const observations = quote.observations?.trim() || '';
 
   const cond = quote.conditions || {};
   const conditionBullets = [
@@ -209,6 +232,17 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
     extras.website?.trim() ? { icon: 'web', text: extras.website.trim() } : null
   ].filter(Boolean);
 
+  const outerPadding = isSingleItem
+    ? '24px 30px 14px 30px'
+    : compactMode
+      ? '15px 24px 10px 24px'
+      : '19px 28px 12px 28px';
+
+  const sectionGap = isSingleItem ? '14px' : compactMode ? '8px' : '11px';
+  const photoColWidth = isSingleItem ? '172px' : compactMode ? '140px' : '156px';
+  const photoBoxW = isSingleItem ? '156px' : compactMode ? '124px' : '140px';
+  const photoBoxH = isSingleItem ? '114px' : compactMode ? '84px' : '98px';
+
   return (
     <div
       ref={ref}
@@ -231,22 +265,22 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
       <div
         style={{
           flex: 1,
-          padding: compactMode ? '16px 26px 10px 26px' : '20px 28px 12px 28px',
+          padding: outerPadding,
           display: 'flex',
           flexDirection: 'column',
-          gap: compactMode ? '9px' : '12px',
+          gap: sectionGap,
           boxSizing: 'border-box'
         }}
       >
         {/* 1. HEADER: Left Logo | Center COTIZACIÓN + Pill | Right Brand Name + WhatsApp */}
-        <div>
+        <div data-pdf-block="true">
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: '14px',
-              paddingBottom: '10px'
+              paddingBottom: isSingleItem ? '12px' : '9px'
             }}
           >
             {/* LEFT: Large Brand Logo */}
@@ -256,7 +290,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   src={logoSrc}
                   alt={company.name}
                   style={{
-                    height: '86px',
+                    height: isSingleItem ? '90px' : '84px',
                     maxWidth: '190px',
                     width: 'auto',
                     objectFit: 'contain',
@@ -284,7 +318,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               )}
             </div>
 
-            {/* CENTER: COTIZACIÓN + Pill rendered as pixel-exact SVG so html2canvas never shifts or overlaps text */}
+            {/* CENTER: COTIZACIÓN + Pill rendered as pixel-exact SVG */}
             <div style={{ flex: '1 1 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
               <svg
                 width="268"
@@ -322,6 +356,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontSize="14"
                   fontWeight="800"
                   letterSpacing="0.8"
+                  style={TABULAR}
                 >
                   No. {quote.consecutive || '20261214-001'}
                 </text>
@@ -346,7 +381,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontSize: '12px',
                   fontWeight: 800,
                   color: '#334155',
-                  marginTop: '5px'
+                  marginTop: '5px',
+                  ...TABULAR
                 }}
               >
                 WhatsApp: {formatPhoneDisplay(company.phone)}
@@ -354,7 +390,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             </div>
           </div>
 
-          {/* Centered Slogan Strip with top/bottom divider lines */}
+          {/* Centered Slogan Strip */}
           <div
             style={{
               borderTop: `1.5px solid ${company.borderColor}`,
@@ -373,13 +409,14 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </div>
         </div>
 
-        {/* 2. CLIENT DATA CARD (Solid colored circle icons + vertical center divider) */}
+        {/* 2. CLIENT DATA CARD (with conditional NIT/CC & Phone — 0px wasted if empty) */}
         <div
+          data-pdf-block="true"
           style={{
             backgroundColor: '#FFFFFF',
             border: `1.5px solid ${company.borderColor}`,
             borderRadius: '10px',
-            padding: '10px 14px',
+            padding: isSingleItem ? '12px 16px' : '10px 14px',
             display: 'flex',
             alignItems: 'stretch',
             gap: '16px'
@@ -391,6 +428,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               flex: '1 1 50%',
               display: 'flex',
               flexDirection: 'column',
+              justifyContent: 'center',
               gap: '8px',
               paddingRight: '14px',
               borderRight: `2px solid ${company.primaryColor}`
@@ -412,6 +450,33 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </div>
               </div>
             </div>
+
+            {clientNit && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <SolidCircleIcon
+                  type="id"
+                  bgColor={company.primaryColor}
+                  iconColor={company.textOnPrimary}
+                  size={30}
+                />
+                <div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                    NIT / CC:
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      color: '#0F172A',
+                      lineHeight: 1.2,
+                      ...TABULAR
+                    }}
+                  >
+                    {clientNit}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <SolidCircleIcon
@@ -437,6 +502,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               flex: '1 1 50%',
               display: 'flex',
               flexDirection: 'column',
+              justifyContent: 'center',
               gap: '8px'
             }}
           >
@@ -456,6 +522,33 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </div>
               </div>
             </div>
+
+            {clientPhone && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <SolidCircleIcon
+                  type="phone"
+                  bgColor={company.primaryColor}
+                  iconColor={company.textOnPrimary}
+                  size={30}
+                />
+                <div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', lineHeight: 1.15 }}>
+                    Teléfono / Contacto:
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      color: '#0F172A',
+                      lineHeight: 1.2,
+                      ...TABULAR
+                    }}
+                  >
+                    {formatPhoneDisplay(clientPhone)}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <SolidCircleIcon
@@ -477,10 +570,10 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
         </div>
 
         {/* 3. BOLD GREETING */}
-        <div>
+        <div data-pdf-block="true">
           <div
             style={{
-              fontSize: '15.5px',
+              fontSize: isSingleItem ? '16px' : '15px',
               fontWeight: 900,
               color: company.accentTextOnLight,
               lineHeight: 1.25,
@@ -489,13 +582,13 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           >
             Estimado {quote.clientName?.trim() || 'Cliente'}:
           </div>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1E3A5F', lineHeight: 1.35 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1E3A5F', lineHeight: 1.38 }}>
             Atendiendo su solicitud, nos permitimos presentar la siguiente cotización, de acuerdo
             con las condiciones y especificaciones indicadas.
           </div>
         </div>
 
-        {/* 4. ITEMS TABLE (Crisp grid borders, large product showcase photos, solid check circles) */}
+        {/* 4. ITEMS TABLE (Tabular accounting numbers, adaptive proportions) */}
         <div
           style={{
             border: `1.5px solid ${company.borderColor}`,
@@ -511,7 +604,10 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             }}
           >
             <thead>
-              <tr style={{ backgroundColor: company.primaryColor, color: company.textOnPrimary }}>
+              <tr
+                data-pdf-block="true"
+                style={{ backgroundColor: company.primaryColor, color: company.textOnPrimary }}
+              >
                 <th
                   style={{
                     width: '36px',
@@ -526,7 +622,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '158px',
+                    width: photoColWidth,
                     padding: '8px 6px',
                     fontSize: '9.5px',
                     fontWeight: 900,
@@ -549,7 +645,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '54px',
+                    width: '52px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
                     fontWeight: 900,
@@ -561,7 +657,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '58px',
+                    width: '56px',
                     padding: '8px 4px',
                     fontSize: '9.5px',
                     fontWeight: 900,
@@ -573,23 +669,23 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </th>
                 <th
                   style={{
-                    width: '92px',
-                    padding: '8px 6px',
+                    width: '96px',
+                    padding: '8px 8px',
                     fontSize: '9.5px',
                     fontWeight: 900,
-                    textAlign: 'center',
+                    textAlign: 'right',
                     borderRight: '1px solid rgba(255,255,255,0.22)'
                   }}
                 >
-                  VALOR UNITARIO
+                  V. UNITARIO
                 </th>
                 <th
                   style={{
-                    width: '104px',
-                    padding: '8px 6px',
+                    width: '108px',
+                    padding: '8px 10px',
                     fontSize: '9.5px',
                     fontWeight: 900,
-                    textAlign: 'center'
+                    textAlign: 'right'
                   }}
                 >
                   VALOR TOTAL
@@ -612,9 +708,12 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 const unitDisplay =
                   cat.calcType === 'custom' ? item.unit || 'Unidad' : cat.unit;
 
+                const cellVPad = isSingleItem ? '14px' : compactMode ? '6px' : '9px';
+
                 return (
                   <tr
                     key={item.id || idx}
+                    data-pdf-block="true"
                     style={{
                       backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
                       borderTop: `1px solid ${company.borderColor}`
@@ -622,13 +721,14 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   >
                     <td
                       style={{
-                        padding: '8px 4px',
-                        fontSize: '15px',
+                        padding: `${cellVPad} 4px`,
+                        fontSize: isSingleItem ? '16px' : '14.5px',
                         fontWeight: 900,
                         color: company.accentTextOnLight,
                         textAlign: 'center',
                         verticalAlign: 'middle',
-                        borderRight: `1px solid ${company.borderColor}`
+                        borderRight: `1px solid ${company.borderColor}`,
+                        ...TABULAR
                       }}
                     >
                       {idx + 1}
@@ -636,7 +736,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: compactMode ? '6px' : '8px',
+                        padding: isSingleItem ? '12px 8px' : compactMode ? '5px' : '8px',
                         textAlign: 'center',
                         verticalAlign: 'middle',
                         borderRight: `1px solid ${company.borderColor}`
@@ -644,8 +744,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                     >
                       <div
                         style={{
-                          width: compactMode ? '132px' : '142px',
-                          height: compactMode ? '88px' : '102px',
+                          width: photoBoxW,
+                          height: photoBoxH,
                           margin: '0 auto',
                           borderRadius: '8px',
                           overflow: 'hidden',
@@ -669,23 +769,29 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: compactMode ? '6px 8px' : '8px 10px',
+                        padding: `${cellVPad} 10px`,
                         verticalAlign: 'middle',
                         borderRight: `1px solid ${company.borderColor}`
                       }}
                     >
                       <div
                         style={{
-                          fontSize: '12px',
+                          fontSize: isSingleItem ? '13px' : '12px',
                           fontWeight: 900,
                           color: '#0F172A',
-                          lineHeight: 1.22,
-                          marginBottom: '5px'
+                          lineHeight: 1.24,
+                          marginBottom: isSingleItem ? '7px' : '4px'
                         }}
                       >
                         {title}
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: isSingleItem ? '4.5px' : '2.5px'
+                        }}
+                      >
                         {bullets.map((b, bIdx) => (
                           <div
                             key={bIdx}
@@ -693,15 +799,16 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                               display: 'flex',
                               alignItems: 'flex-start',
                               gap: '6px',
-                              fontSize: '10.3px',
+                              fontSize: isSingleItem ? '11px' : '10.2px',
                               fontWeight: 600,
                               color: '#1E293B',
-                              lineHeight: 1.28
+                              lineHeight: 1.3
                             }}
                           >
                             <SolidCheckIcon
                               bgColor={company.primaryColor}
                               checkColor={company.textOnPrimary}
+                              size={isSingleItem ? 14 : 13}
                             />
                             <span>{b}</span>
                           </div>
@@ -711,8 +818,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 4px',
-                        fontSize: '12px',
+                        padding: `${cellVPad} 4px`,
+                        fontSize: isSingleItem ? '12.5px' : '11.8px',
                         fontWeight: 700,
                         color: '#0F172A',
                         textAlign: 'center',
@@ -725,13 +832,14 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 4px',
-                        fontSize: '12.5px',
+                        padding: `${cellVPad} 4px`,
+                        fontSize: isSingleItem ? '13px' : '12.2px',
                         fontWeight: 800,
                         color: '#0F172A',
                         textAlign: 'center',
                         verticalAlign: 'middle',
-                        borderRight: `1px solid ${company.borderColor}`
+                        borderRight: `1px solid ${company.borderColor}`,
+                        ...TABULAR
                       }}
                     >
                       {formatNumberCO(metrics.qty, 2)}
@@ -739,14 +847,15 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 6px',
-                        fontSize: '12px',
+                        padding: `${cellVPad} 8px`,
+                        fontSize: isSingleItem ? '12.5px' : '11.8px',
                         fontWeight: 700,
                         color: '#0F172A',
-                        textAlign: 'center',
+                        textAlign: 'right',
                         verticalAlign: 'middle',
                         whiteSpace: 'nowrap',
-                        borderRight: `1px solid ${company.borderColor}`
+                        borderRight: `1px solid ${company.borderColor}`,
+                        ...TABULAR
                       }}
                     >
                       {formatCOP(metrics.unitPrice)}
@@ -754,13 +863,14 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
                     <td
                       style={{
-                        padding: '8px 6px',
-                        fontSize: '12.5px',
+                        padding: `${cellVPad} 10px`,
+                        fontSize: isSingleItem ? '13.2px' : '12.2px',
                         fontWeight: 900,
                         color: company.accentTextOnLight,
-                        textAlign: 'center',
+                        textAlign: 'right',
                         verticalAlign: 'middle',
-                        whiteSpace: 'nowrap'
+                        whiteSpace: 'nowrap',
+                        ...TABULAR
                       }}
                     >
                       {formatCOP(metrics.lineTotal)}
@@ -772,44 +882,78 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </table>
         </div>
 
-        {/* 5. FULL-WIDTH TOTAL COTIZADO BANNER (with transparent Subtotal + IVA 19% breakdown) */}
+        {/* 5. FULL-WIDTH TOTAL COTIZADO BANNER (Supports optional Commercial Discount + Tabular COP) */}
         <div
+          data-pdf-block="true"
           style={{
             backgroundColor: company.softBg,
             border: `1.5px solid ${company.borderColor}`,
             borderRadius: '10px',
-            padding: '6px 8px 6px 16px',
+            padding: isSingleItem ? '9px 10px 9px 16px' : '6px 8px 6px 16px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '12px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                Subtotal
-              </div>
-              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>
-                {formatCOP(totals.subtotal)}
-              </div>
-            </div>
-            <div style={{ width: '1px', height: '24px', backgroundColor: company.borderColor }} />
-            <div>
-              <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                IVA (19%)
-              </div>
-              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>
-                {formatCOP(totals.iva)}
-              </div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            {totals.discountAmount > 0 ? (
+              <>
+                <div>
+                  <div style={{ fontSize: '9px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                    Subtotal
+                  </div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', ...TABULAR }}>
+                    {formatCOP(totals.grossSubtotal)}
+                  </div>
+                </div>
+                <div style={{ width: '1px', height: '24px', backgroundColor: company.borderColor }} />
+                <div>
+                  <div style={{ fontSize: '9px', fontWeight: 800, color: '#B91C1C', textTransform: 'uppercase' }}>
+                    Dcto. ({formatNumberCO(totals.discountPercent, 2)}%)
+                  </div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#B91C1C', ...TABULAR }}>
+                    - {formatCOP(totals.discountAmount)}
+                  </div>
+                </div>
+                <div style={{ width: '1px', height: '24px', backgroundColor: company.borderColor }} />
+                <div>
+                  <div style={{ fontSize: '9px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                    IVA (19%)
+                  </div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', ...TABULAR }}>
+                    {formatCOP(totals.iva)}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                    Subtotal
+                  </div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A', ...TABULAR }}>
+                    {formatCOP(totals.subtotal)}
+                  </div>
+                </div>
+                <div style={{ width: '1px', height: '24px', backgroundColor: company.borderColor }} />
+                <div>
+                  <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                    IVA (19%)
+                  </div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A', ...TABULAR }}>
+                    {formatCOP(totals.iva)}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ textAlign: 'right' }}>
               <div
                 style={{
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   fontWeight: 900,
                   color: '#0F172A',
                   letterSpacing: '0.02em',
@@ -818,7 +962,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               >
                 TOTAL COTIZADO
               </div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569' }}>
+              <div style={{ fontSize: '9.8px', fontWeight: 700, color: '#475569' }}>
                 (IVA del 19% incluido)
               </div>
             </div>
@@ -830,10 +974,11 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 fontSize: '18.5px',
                 fontWeight: 900,
                 letterSpacing: '0.01em',
-                padding: '6px 22px 11px 22px',
+                padding: '6px 20px 11px 20px',
                 borderRadius: '999px',
                 whiteSpace: 'nowrap',
-                lineHeight: 1.15
+                lineHeight: 1.15,
+                ...TABULAR
               }}
             >
               {formatCOPFull(totals.total)}
@@ -841,27 +986,51 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </div>
         </div>
 
-        {/* 6. TWO-COLUMN BLOCK: CONDICIONES COMERCIALES + PANORAMIC SHOWCASE PRODUCT PHOTO */}
+        {/* OPTIONAL PUNCTUAL OBSERVATION / NOTE */}
+        {observations && (
+          <div
+            data-pdf-block="true"
+            style={{
+              backgroundColor: '#FAFBFD',
+              border: `1px solid ${company.borderColor}`,
+              borderLeft: `4px solid ${company.primaryColor}`,
+              borderRadius: '8px',
+              padding: '7px 12px',
+              fontSize: '10.8px',
+              lineHeight: 1.35,
+              color: '#1E293B'
+            }}
+          >
+            <strong style={{ color: company.accentTextOnLight, fontWeight: 900 }}>
+              Observaciones:{' '}
+            </strong>
+            <span>{observations}</span>
+          </div>
+        )}
+
+        {/* 6. TWO-COLUMN BLOCK: CONDICIONES COMERCIALES + 30-YEAR LAUREL BADGE */}
         <div
+          data-pdf-block="true"
           style={{
             display: 'flex',
             alignItems: 'stretch',
-            gap: '14px'
+            gap: '14px',
+            minHeight: isSingleItem ? '148px' : undefined
           }}
         >
-          {/* Left: Condiciones Comerciales with pill header */}
+          {/* Left: Condiciones Comerciales */}
           <div
             style={{
               flex: '1 1 54%',
               border: `1.5px solid ${company.borderColor}`,
               borderRadius: '10px',
               backgroundColor: '#FFFFFF',
-              padding: '0 14px 10px 14px',
+              padding: isSingleItem ? '0 14px 12px 14px' : '0 14px 10px 14px',
               display: 'flex',
               flexDirection: 'column'
             }}
           >
-            <div style={{ marginTop: '-1px', marginBottom: '8px' }}>
+            <div style={{ marginTop: '-1px', marginBottom: isSingleItem ? '10px' : '8px' }}>
               <span
                 style={{
                   display: 'inline-block',
@@ -878,7 +1047,15 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4.5px' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                flex: 1,
+                gap: isSingleItem ? '6px' : '4.5px'
+              }}
+            >
               {conditionBullets.map((c, i) => (
                 <div
                   key={i}
@@ -903,7 +1080,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             </div>
           </div>
 
-          {/* Right: 30-Year Prestige Laurel Badge dynamically styled in each brand's corporate colors */}
+          {/* Right: 30-Year Prestige Laurel Badge */}
           <div
             style={{
               flex: '1 1 46%',
@@ -927,10 +1104,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 </linearGradient>
               </defs>
 
-              {/* Solid corporate gradient background */}
               <rect x="0" y="0" width="340" height="152" rx="10" fill={`url(#badgeGrad_${company.id})`} />
-
-              {/* Crisp inner rounded border frame (matching reference card) */}
               <rect
                 x="8"
                 y="8"
@@ -957,7 +1131,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 <ellipse cx="117" cy="83" rx="6.5" ry="2.9" transform="rotate(24 117 83)" />
               </g>
 
-              {/* Right Laurel Wreath (mirrored) */}
+              {/* Right Laurel Wreath */}
               <g fill={company.textOnPrimary} opacity="0.96" transform="translate(340, 0) scale(-1, 1)">
                 <path d="M126 84 C112 72, 108 50, 118 28" fill="none" stroke={company.textOnPrimary} strokeWidth="2.2" strokeLinecap="round" />
                 <ellipse cx="115" cy="34" rx="6.5" ry="3" transform="rotate(-38 115 34)" />
@@ -971,7 +1145,6 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                 <ellipse cx="117" cy="83" rx="6.5" ry="2.9" transform="rotate(24 117 83)" />
               </g>
 
-              {/* Bold Center "30" */}
               <text
                 x="170"
                 y="74"
@@ -984,8 +1157,6 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               >
                 30
               </text>
-
-              {/* Two-line Caption */}
               <text
                 x="170"
                 y="108"
@@ -1014,8 +1185,9 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </div>
         </div>
 
-        {/* 7. BOTTOM 3 HORIZONTAL CARDS (Bancolombia clean | Signature | Trust Truck) */}
+        {/* 7. BOTTOM 3 HORIZONTAL CARDS */}
         <div
+          data-pdf-block="true"
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1.15fr 1fr',
@@ -1024,7 +1196,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             paddingTop: '2px'
           }}
         >
-          {/* Card 1: Bancolombia (clean account only, no company name or NIT) */}
+          {/* Card 1: Bancolombia */}
           <div
             style={{
               border: `1.5px solid ${company.borderColor}`,
@@ -1073,7 +1245,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontWeight: 900,
                   color: '#0F172A',
                   letterSpacing: '0.03em',
-                  marginTop: '1px'
+                  marginTop: '1px',
+                  ...TABULAR
                 }}
               >
                 {company.bankAccountNumber}
@@ -1109,7 +1282,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
 
             <div
               style={{
-                height: '58px',
+                height: isSingleItem ? '62px' : '56px',
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
@@ -1121,7 +1294,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   src={sigSrc}
                   alt={`Firma ${advisor.name}`}
                   style={{
-                    maxHeight: '56px',
+                    maxHeight: isSingleItem ? '60px' : '54px',
                     maxWidth: '195px',
                     objectFit: 'contain',
                     display: 'block'
@@ -1158,7 +1331,8 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   fontSize: '11px',
                   fontWeight: 900,
                   color: company.accentTextOnLight,
-                  marginTop: '1px'
+                  marginTop: '1px',
+                  ...TABULAR
                 }}
               >
                 Cel. {formatPhoneDisplay(company.phone)}
@@ -1166,7 +1340,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
             </div>
           </div>
 
-          {/* Card 3: Trust Seal with Solid Circle Truck */}
+          {/* Card 3: Trust Seal */}
           <div
             style={{
               border: `1.5px solid ${company.borderColor}`,
@@ -1197,8 +1371,9 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
           </div>
         </div>
 
-        {/* 8. ROUNDED CORPORATE FOOTER BAR (matching reference style) */}
+        {/* 8. ROUNDED CORPORATE FOOTER BAR */}
         <div
+          data-pdf-block="true"
           style={{
             backgroundColor: company.primaryColor,
             color: company.textOnPrimary,
@@ -1225,7 +1400,7 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
                   }}
                 />
               )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', ...TABULAR }}>
                 <FooterIcon type={item.icon} color={company.textOnPrimary} />
                 <span>{item.text}</span>
               </div>
@@ -1234,8 +1409,9 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
         </div>
       </div>
 
-      {/* Bottom Decorative Twisted Wire-Mesh Band (full width, 44px tall, corporate-tinted) */}
+      {/* Bottom Decorative Twisted Wire-Mesh Band */}
       <div
+        data-pdf-block="true"
         style={{
           width: '100%',
           height: '44px',
@@ -1262,11 +1438,9 @@ const QuotePdfTemplate = forwardRef(function QuotePdfTemplate(
               const x = col * 24;
               return (
                 <g key={col}>
-                  {/* Top row diamond + vertical double-twist knots */}
                   <path d={`M ${x} 11 L ${x + 12} 2 L ${x + 24} 11 L ${x + 12} 20 Z`} />
                   <ellipse cx={x + 12} cy="2" rx="1.6" ry="2.2" fill="#FFFFFF" />
                   <ellipse cx={x} cy="11" rx="1.6" ry="2.6" fill="#FFFFFF" />
-                  {/* Second row diamond + vertical double-twist knots */}
                   <path d={`M ${x} 33 L ${x + 12} 24 L ${x + 24} 33 L ${x + 12} 42 Z`} />
                   <ellipse cx={x + 12} cy="22" rx="1.6" ry="2.6" fill="#FFFFFF" />
                   <ellipse cx={x} cy="33" rx="1.6" ry="2.6" fill="#FFFFFF" />

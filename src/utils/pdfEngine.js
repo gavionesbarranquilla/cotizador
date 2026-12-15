@@ -1,11 +1,34 @@
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
-import { buildPdfFileName, formatCOPFull, formatPhoneDisplay } from './formatters';
+import {
+  buildPdfFileName,
+  formatCOP,
+  formatCOPFull,
+  formatNumberCO,
+  formatPhoneDisplay
+} from './formatters.js';
 
 export async function generateQuotePdfBlob(element) {
   if (!element) {
     throw new Error('No se encontró la plantilla del PDF para renderizar.');
   }
+
+  // Lazy-load heavy PDF engines on demand so initial mobile PWA load is instant
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import('html2canvas'),
+    import('jspdf')
+  ]);
+
+  // Measure indivisible blocks before capture for row-safe multi-page pagination
+  const rootRect = element.getBoundingClientRect();
+  const domHeight = element.scrollHeight || rootRect.height || 1056;
+  const domWidth = element.scrollWidth || rootRect.width || 816;
+  const blockEls = Array.from(element.querySelectorAll('[data-pdf-block="true"]'));
+  const blocks = blockEls.map((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      top: Math.max(0, r.top - rootRect.top),
+      bottom: Math.max(0, r.bottom - rootRect.top)
+    };
+  });
 
   const canvas = await html2canvas(element, {
     scale: 2,
@@ -15,8 +38,8 @@ export async function generateQuotePdfBlob(element) {
     logging: false,
     scrollX: 0,
     scrollY: 0,
-    windowWidth: element.scrollWidth || 816,
-    windowHeight: element.scrollHeight || 1056
+    windowWidth: domWidth,
+    windowHeight: domHeight
   });
 
   // Letter size in points: 612 x 792 pt (8.5 x 11 inches)
@@ -29,46 +52,84 @@ export async function generateQuotePdfBlob(element) {
 
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
-  const imgData = canvas.toDataURL('image/jpeg', 0.94);
 
-  const imgRatio = canvas.width / canvas.height;
-  const pageRatio = pageWidth / pageHeight;
-
-  // Keep single-page quotes crisp and unified on one Letter page
-  if (canvas.height / canvas.width <= (pageHeight / pageWidth) * 1.18) {
+  // Single-page fast path (fits 1 to 4 items cleanly on one unified Letter sheet)
+  if (canvas.height / canvas.width <= (pageHeight / pageWidth) * 1.16) {
+    const imgData = canvas.toDataURL('image/jpeg', 0.94);
+    const imgRatio = canvas.width / canvas.height;
     let renderW = pageWidth;
     let renderH = pageWidth / imgRatio;
     let offsetX = 0;
-    let offsetY = 0;
 
     if (renderH > pageHeight) {
       renderH = pageHeight;
       renderW = pageHeight * imgRatio;
       offsetX = (pageWidth - renderW) / 2;
-    } else if (renderH < pageHeight && imgRatio > pageRatio) {
-      offsetY = 0;
     }
 
-    pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderW, renderH, undefined, 'FAST');
+    pdf.addImage(imgData, 'JPEG', offsetX, 0, renderW, renderH, undefined, 'FAST');
   } else {
-    // Multi-page fallback for very long quotes
-    const renderW = pageWidth;
-    const renderH = pageWidth / imgRatio;
-    let heightLeft = renderH;
-    let position = 0;
+    // Row-safe multi-page pagination: never slice through the middle of a table row or card
+    const scaleCanvasPerDom = canvas.height / domHeight;
+    const maxDomSliceFirst = (pageHeight / pageWidth) * domWidth - 14;
+    const maxDomSliceNext = ((pageHeight - 36) / pageWidth) * domWidth;
 
-    pdf.addImage(imgData, 'JPEG', 0, position, renderW, renderH, undefined, 'FAST');
-    heightLeft -= pageHeight;
+    let cursorDomY = 0;
+    let pageIndex = 0;
 
-    while (heightLeft > 5) {
-      position -= pageHeight;
-      pdf.addPage('letter', 'portrait');
-      pdf.addImage(imgData, 'JPEG', 0, position, renderW, renderH, undefined, 'FAST');
-      heightLeft -= pageHeight;
+    while (cursorDomY < domHeight - 4) {
+      const maxSlice = pageIndex === 0 ? maxDomSliceFirst : maxDomSliceNext;
+      let targetEndDomY = Math.min(domHeight, cursorDomY + maxSlice);
+
+      if (targetEndDomY < domHeight - 4) {
+        // Check if any indivisible block straddles targetEndDomY
+        const straddling = blocks.find(
+          (b) => b.top > cursorDomY + 40 && b.top < targetEndDomY && b.bottom > targetEndDomY
+        );
+        if (straddling) {
+          targetEndDomY = Math.max(cursorDomY + 80, straddling.top - 4);
+        }
+      }
+
+      const sliceCanvasY = Math.round(cursorDomY * scaleCanvasPerDom);
+      const sliceCanvasH = Math.min(
+        canvas.height - sliceCanvasY,
+        Math.max(1, Math.round((targetEndDomY - cursorDomY) * scaleCanvasPerDom))
+      );
+
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = sliceCanvasH;
+      const ctx = sliceCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+      ctx.drawImage(
+        canvas,
+        0,
+        sliceCanvasY,
+        canvas.width,
+        sliceCanvasH,
+        0,
+        0,
+        canvas.width,
+        sliceCanvasH
+      );
+
+      if (pageIndex > 0) {
+        pdf.addPage('letter', 'portrait');
+      }
+
+      const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.94);
+      const renderH = (sliceCanvasH / canvas.width) * pageWidth;
+      const topOffset = pageIndex === 0 ? 0 : 18;
+      pdf.addImage(sliceImg, 'JPEG', 0, topOffset, pageWidth, renderH, undefined, 'FAST');
+
+      cursorDomY = targetEndDomY;
+      pageIndex += 1;
+      if (pageIndex > 15) break; // safety guard
     }
   }
 
-  // Ensure explicit application/pdf MIME type
   const rawBlob = pdf.output('blob');
   return new Blob([rawBlob], { type: 'application/pdf' });
 }
@@ -90,6 +151,12 @@ export function buildWhatsAppSummaryText({ quote, company, advisor, totals, shar
   const subject = quote.subject?.trim() ? `\nAsunto: ${quote.subject.trim()}` : '';
   const itemsCount = (quote.items || []).length;
   const itemsWord = itemsCount === 1 ? 'ítem' : 'ítems';
+  const discountNote =
+    totals.discountPercent > 0
+      ? ` (incluye dcto. ${formatNumberCO(totals.discountPercent, 2)}%: -${formatCOP(
+          totals.discountAmount
+        )})`
+      : '';
   const linkBlock = shareUrl
     ? `\n\n📄 *Ver y descargar cotización oficial en PDF:*\n${shareUrl}`
     : '';
@@ -98,7 +165,7 @@ export function buildWhatsAppSummaryText({ quote, company, advisor, totals, shar
     `Hola ${client}, cordial saludo. ` +
     `Le compartimos la cotización No. ${quote.consecutive} de *${company.name}*.` +
     `${subject}\n` +
-    `Resumen: ${itemsCount} ${itemsWord} · Total cotizado (IVA incluido): *${formatCOPFull(
+    `Resumen: ${itemsCount} ${itemsWord} · Total cotizado (IVA incluido)${discountNote}: *${formatCOPFull(
       totals.total
     )}*.` +
     `${linkBlock}\n\n` +
@@ -125,22 +192,17 @@ export async function shareQuotePdfNative({ file, blob, quote, company, advisor,
   const pdfFile = file || new File([blob], fileName, { type: 'application/pdf' });
   const text = buildWhatsAppSummaryText({ quote, company, advisor, totals });
 
-  // Copy greeting text to clipboard silently (non-blocking) so user can optionally paste as caption
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(text).catch(() => {});
   }
 
   if (canSharePdfFiles(pdfFile)) {
-    // IMPORTANT for Android WhatsApp:
-    // Share ONLY { files: [pdfFile] } without `text`!
-    // Passing both `files` and `text` causes Android WhatsApp to prioritize EXTRA_TEXT and drop the PDF attachment.
     await navigator.share({
       files: [pdfFile]
     });
     return { shared: true, fileName, textCopied: true };
   }
 
-  // Fallback when browser does not support Web Share with files (e.g., desktop or non-HTTPS LAN IP)
   triggerPdfDownload(blob || pdfFile, fileName);
   return {
     shared: false,
